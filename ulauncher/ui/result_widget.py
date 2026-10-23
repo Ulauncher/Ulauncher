@@ -42,21 +42,18 @@ class ResultWidget(Gtk.EventBox):
 
     def __init__(
         self,
-        on_select: Callable[[int], None],
         on_activate: Callable[[int, bool], None],
         jump_keys: list[str],
         text_scaling_factor: float,
     ) -> None:
-        self._on_select = on_select
         self._on_activate = on_activate
         self.jump_keys = jump_keys
         self._text_scaling_factor = text_scaling_factor
         inner_margin_x = int(5.0 * text_scaling_factor)
 
-        super().__init__()
+        super().__init__(events=Gdk.EventMask.POINTER_MOTION_MASK)
         self.get_style_context().add_class("item-frame")
         self.connect("button-release-event", self.on_click)
-        self.connect("enter_notify_event", self.on_mouse_hover)
 
         self.item_box = Gtk.EventBox()
         self.item_box.get_style_context().add_class("item-box")
@@ -181,8 +178,3 @@ class ResultWidget(Gtk.EventBox):
     def on_click(self, _widget: Gtk.Widget, event: Gdk.EventButton | None = None) -> None:
         alt = bool(event and event.button != 1)  # right click
         self._on_activate(self.index, alt)
-
-    def on_mouse_hover(self, _widget: Gtk.Widget, event: Gdk.EventCrossing) -> None:
-        # event.time is 0 it means the mouse didn't move, but the window scrolled behind the mouse
-        if event.time:
-            self._on_select(self.index)

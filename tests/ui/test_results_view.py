@@ -115,6 +115,28 @@ class TestResultsViewNavigation:
         view.go_down()
         items[0].select.assert_called_once_with()
 
+    @pytest.mark.parametrize(
+        ("motions", "expected_index"),
+        [
+            pytest.param([(2, (10.0, 10.0))], 0, id="first_event_only_records_position"),
+            pytest.param([(2, (10.0, 10.0)), (2, (10.0, 10.0))], 0, id="ignores_events_without_movement"),
+            pytest.param([(2, (10.0, 10.0)), (3, (10.0, 60.0))], 3, id="selects_after_movement"),
+            pytest.param([(2, (10.0, 10.0)), None, (3, (10.0, 60.0))], 0, id="unmap_forgets_position"),
+        ],
+    )
+    def test_pointer_motion(
+        self, view: ResultsView, motions: list[tuple[int, tuple[float, float]] | None], expected_index: int
+    ) -> None:
+        for motion in motions:
+            if motion is None:
+                view._forget_pointer_pos(view)
+            else:
+                index, (x, y) = motion
+                view._on_pointer_motion(
+                    cast("Any", SimpleNamespace(index=index)), cast("Any", SimpleNamespace(x_root=x, y_root=y))
+                )
+        assert view._index == expected_index
+
     def test_navigation_on_empty_is_noop(self) -> None:
         view = ResultsView(cast("Any", MagicMock()), cast("Any", MagicMock()), cast("Any", MagicMock()))
         view.select(2)

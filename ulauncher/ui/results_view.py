@@ -25,6 +25,7 @@ class ResultsView(Gtk.ScrolledWindow):
     _index = 0
     _user_selected = False  # True once the user actively moved the selection (keyboard/mouse)
     _query = Query(None, "")
+    _pointer_pos: tuple[float, float] | None = None
 
     def __init__(
         self,
@@ -50,6 +51,7 @@ class ResultsView(Gtk.ScrolledWindow):
         # GTK only detaches the box from its implicit viewport, which would keep the rows and the window alive
         self.connect("destroy", lambda *_: self._box.destroy())
         self.get_vadjustment().connect("value-changed", self._on_scroll)
+        self.connect("unmap", self._forget_pointer_pos)
 
     @property
     def has_results(self) -> bool:
@@ -159,7 +161,8 @@ class ResultsView(Gtk.ScrolledWindow):
             if index < len(reusable_rows):
                 widget = reusable_rows[index]
             else:
-                widget = ResultWidget(self.select, self._select_and_activate, jump_keys, text_scaling_factor)
+                widget = ResultWidget(self._select_and_activate, jump_keys, text_scaling_factor)
+                widget.connect("motion-notify-event", self._on_pointer_motion)
                 self._box.add(widget)
                 self._apply_css(widget)
             widget.set_result(result, index, self._query)
@@ -176,6 +179,18 @@ class ResultsView(Gtk.ScrolledWindow):
     def _on_scroll(self, adjustment: Gtk.Adjustment) -> None:
         if adjustment.get_value() > 0:
             self._build_rows(inf)
+
+    def _on_pointer_motion(self, row: ResultWidget, event: Gdk.EventMotion) -> None:
+        # XWayland sends a motion event when the window maps under a pointer that is standing
+        # still, so only a change of position means the user moved the mouse.
+        pos = (event.x_root, event.y_root)
+        moved = self._pointer_pos is not None and pos != self._pointer_pos
+        self._pointer_pos = pos
+        if moved and (row.index != self._index or not self._user_selected):
+            self.select(row.index)
+
+    def _forget_pointer_pos(self, _widget: Gtk.Widget) -> None:
+        self._pointer_pos = None
 
     def _select_and_activate(self, index: int, alt: bool) -> None:
         self.select(index)

@@ -12,7 +12,7 @@ JUMP_KEYS = ["1", "2", "3", "4", "5"]
 
 
 def make_row(result: Result, query: Query) -> ResultWidget:
-    row = ResultWidget(lambda *_: None, lambda *_: None, JUMP_KEYS, 1.0)
+    row = ResultWidget(lambda *_: None, JUMP_KEYS, 1.0)
     row.set_result(result, 0, query)
     return row
 
