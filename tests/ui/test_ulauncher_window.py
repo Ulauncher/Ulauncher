@@ -139,3 +139,16 @@ def test_enter__acts_on_the_input_a_mode_rewrote_while_flushing(window: Any) -> 
     assert press(window, "Return")
 
     assert app.activated == ["result for ~/x"]
+
+
+def test_close__collects_garbage_once_idle(window: Any, mocker: MockerFixture) -> None:
+    """A full collection walks every long-lived object; done after a close, it stays out of typing."""
+    collect = mocker.patch("ulauncher.ui.ulauncher_window.gc.collect")
+    run_idle()
+    collect.reset_mock()
+
+    window.close()
+    collect.assert_not_called()
+    run_idle()
+
+    collect.assert_called_once_with()

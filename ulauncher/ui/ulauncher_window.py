@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import re
@@ -489,6 +490,9 @@ class UlauncherWindow(Gtk.ApplicationWindow):
             self.toggle_grab_pointer_device(False)
         super().close()
         self.destroy()
+        # A full collection walks every long-lived object, which took 8 to 23 ms when measured. Run it
+        # while nobody types, so the automatic ones come rarely.
+        scheduling.run_when_idle(gc.collect)
 
     def toggle_grab_pointer_device(self, grab: bool) -> None:
         if window := self.get_window():
