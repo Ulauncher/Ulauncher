@@ -3,12 +3,21 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from pathlib import Path
 
-from ulauncher.data import Err
 from ulauncher.gi import GLib
-from ulauncher.utils.systemd_controller import SystemdController
+from ulauncher.utils.lru_cache import lru_cache
 
 logger = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=None)
+def _runs_in_ulauncher_unit() -> bool:
+    # Stopping the unit kills everything in its cgroup, including launched apps
+    try:
+        return "ulauncher.service" in Path("/proc/self/cgroup").read_text().replace("\n", "/").split("/")
+    except OSError:
+        return False
 
 
 def detach_child(_data: object | None = None) -> None:
@@ -44,8 +53,7 @@ def detach_child(_data: object | None = None) -> None:
 
 
 def launch_detached(cmd: list[str], working_dir: str | None = None, *, startup_notify_id: str | None) -> None:
-    status = SystemdController("ulauncher").status()
-    use_systemd_run = not isinstance(status, Err) and status.value.is_active
+    use_systemd_run = _runs_in_ulauncher_unit()
     if use_systemd_run:
         cmd = ["systemd-run", "--user", "--scope", *cmd]
 
