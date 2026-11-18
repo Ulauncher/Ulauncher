@@ -118,9 +118,7 @@ def test_restart__decides_by_unit_state(
 def test_window_ready__reloads_only_changed_triggers(mocker: MockerFixture) -> None:
     app = UlauncherApp.__new__(UlauncherApp)
     app.core = mocker.Mock()
-    app.query = "fire"
 
     app.window_ready()
 
     app.core.load_triggers.assert_called_once_with()
-    app.core.set_query.assert_called_once_with("fire", app.show_results)
