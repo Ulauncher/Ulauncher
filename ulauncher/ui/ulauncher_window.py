@@ -6,7 +6,7 @@ import os
 import re
 import sys
 import time
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Callable, cast
 
 from gi.repository import Gdk, Gtk
 
@@ -14,7 +14,7 @@ from ulauncher import paths
 from ulauncher.gi import GLib
 from ulauncher.internals.results_update import ResultsUpdate
 from ulauncher.ui.helpers import layer_shell
-from ulauncher.ui.helpers.monitor import get_monitor, get_monitor_geometries
+from ulauncher.ui.helpers.monitor import get_monitor, get_monitor_geometries, get_text_scaling_factor
 from ulauncher.ui.helpers.theme import DEFAULT_THEME, Theme
 from ulauncher.ui.load_icon_surface import load_icon_surface
 from ulauncher.ui.results_view import ResultsView
@@ -51,15 +51,17 @@ class UlauncherWindow(Gtk.ApplicationWindow):
     _awaiting_app_focus = False
 
     def __init__(self, **kwargs: Any) -> None:
-        logger.info("Opening Ulauncher window")
+        logger.info("Building Ulauncher window")
         self.settings = Settings.load(force=True)
+        # Settings is a shared instance updated in place, so keep a copy to tell later changes apart
+        self._built_settings = dict(self.settings)
+        # The theme CSS last loaded, kept even when GTK rejected it, or None if it could not be read
+        self._theme_css: str | None = None
+        self._styled_scale: int | None = None
+        self._initial_draw_handler: int | None = None
+        # Timers from one open must not act on the next one
+        self._timers: list[scheduling.Context] = []
         self._pending_query: scheduling.Context | None = None
-        width_request = self.settings.base_width
-        height_request = -1
-
-        if _use_fullscreen_to_position and (layout_size := self.get_layout_size()):
-            width_request = layout_size.width
-            height_request = layout_size.height
 
         super().__init__(
             decorated=False,
@@ -73,8 +75,6 @@ class UlauncherWindow(Gtk.ApplicationWindow):
             title="Ulauncher - Application Launcher",
             urgency_hint=True,
             window_position=Gtk.WindowPosition.CENTER,
-            width_request=width_request,
-            height_request=height_request,
             **kwargs,
         )
         # avoid checking layer shell support for known cases it does not apply (for performance reasons)
@@ -162,20 +162,67 @@ class UlauncherWindow(Gtk.ApplicationWindow):
             visual = screen.get_system_visual()
 
         self.set_visual(visual)
+        # Read once while building: the shadow margin and the result rows' margins
+        self._built_layout = self._layout_inputs()
 
-        is_composited = screen.is_composited()
+    def _layout_inputs(self) -> tuple[int, float]:
+        return self._get_shadow_size(), get_text_scaling_factor()
+
+    def open(self) -> None:
+        """Show the window: the first time after building it, or again after close() hid it."""
+        logger.info("Opening Ulauncher window")
+        self._cancel_timers()
+        self.is_ready = False
+        self.is_dragging = False
+        self.is_focused = False
+        self._awaiting_app_focus = False
+
+        is_composited = self.get_screen().is_composited()
         logger.debug("Screen is composited: %s", is_composited)
         if not is_composited:
             # without a compositor deferred would lead to "flash of unstyled content"
             self.apply_styling()
+        width_request = self.settings.base_width
+        height_request = -1
+        if _use_fullscreen_to_position and (layout_size := self.get_layout_size()):
+            width_request = layout_size.width
+            height_request = layout_size.height
+        self.set_size_request(width_request, height_request)
         self.position_window()
 
+        if self._initial_draw_handler is None:  # still connected if the last open closed before drawing
+            self._initial_draw_handler = self.connect("draw", self.on_initial_draw)
+        # A kept window keeps its focus widget, which a click can move to the preferences button
+        self.prompt_input.grab_focus_without_selecting()
         self.set_keep_above(True)
         super().show()  # MUST be called before present
         self.present()
 
-        if self.query_str:
+        if self.query_str != self.prompt_input.get_text():
             self.set_input(self.query_str)
+
+    def is_outdated(self) -> bool:
+        """Whether anything the window was built or styled with has changed: settings, compositing,
+        text or display scaling. Theme files edited in place only need the CSS reloaded, which
+        deferred_init does after the first frame."""
+        settings = Settings.load(force=True)
+        if dict(settings) != self._built_settings or self._layout_inputs() != self._built_layout:
+            return True
+        return self._styled_scale is not None and self.get_scale_factor() != self._styled_scale
+
+    def _load_css(self, theme: Theme) -> str | None:
+        try:
+            return theme.get_css(self._get_shadow_size())
+        except (OSError, ValueError, re.error):
+            return None  # apply_theme logs it, once per change of the theme's CSS
+
+    def _start_timer(self, delay_sec: float, callback: Callable[[], None]) -> None:
+        self._timers.append(scheduling.timer(delay_sec, callback))
+
+    def _cancel_timers(self) -> None:
+        for timer in self._timers:
+            timer.cancel()
+        self._timers.clear()
 
     def _connect_signals(self, drag_listener: Gtk.EventBox) -> None:
         self.connect("focus-in-event", lambda *_: self.on_focus_in())
@@ -184,7 +231,6 @@ class UlauncherWindow(Gtk.ApplicationWindow):
         drag_listener.connect("button-press-event", self.on_mouse_down)
         self.prompt_input.connect("changed", lambda *_: self.on_input_changed())
         self.prompt_input.connect("key-press-event", self.on_input_key_press)
-        self.connect("draw", self.on_initial_draw)
         self.prefs_btn.connect("clicked", lambda *_: self.get_app().show_preferences())
         self.connect("destroy", lambda *_: self._cancel_pending_query())
 
@@ -200,21 +246,26 @@ class UlauncherWindow(Gtk.ApplicationWindow):
         self.theme_root.get_style_context().add_class("app")
         self.prompt_input.get_style_context().add_class("input")
         self.prefs_btn.get_style_context().add_class("prefs-btn")
-        prefs_icon_surface = load_icon_surface(f"{paths.ASSETS}/icons/gear.svg", 16, self.get_scale_factor())
+        self._styled_scale = self.get_scale_factor()
+        prefs_icon_surface = load_icon_surface(f"{paths.ASSETS}/icons/gear.svg", 16, self._styled_scale)
         self.prefs_btn.set_image(Gtk.Image.new_from_surface(prefs_icon_surface))
 
         self.apply_theme()
         self.set_opacity(1)
 
     def deferred_init(self) -> None:
-        if not self.get_application():
+        if not self.get_application() or not self.get_visible():
             # Runs from an idle callback, so the window may already be closed.
             return
         if self.query_str:
             # select all text in the input field.
             # used when user turns off "start with blank query" setting
             self.prompt_input.select_region(0, -1)
-        self.apply_styling()
+        if self.get_opacity() == 1:  # styled in an earlier open, so pick up theme files edited since
+            if self._load_css(Theme.load(self.settings.theme_name)) != self._theme_css:
+                self.apply_theme()
+        else:
+            self.apply_styling()
         self.update_results_max_height()
         self.get_app().window_ready()
         # Refreshes the results of a kept query, and runs whatever was typed since the window opened
@@ -237,7 +288,9 @@ class UlauncherWindow(Gtk.ApplicationWindow):
                 app.quit()
             return
         logger.info("Window shown")
-        self.disconnect_by_func(self.on_initial_draw)
+        if self._initial_draw_handler is not None:
+            self.disconnect(self._initial_draw_handler)
+            self._initial_draw_handler = None
         scheduling.run_when_idle(self.deferred_init)
 
     def on_focus_out(self) -> None:
@@ -249,17 +302,17 @@ class UlauncherWindow(Gtk.ApplicationWindow):
         # The WM can briefly take focus away when a global hotkey fires, so delay the close to
         # give the window a chance to regain focus before it's actually closed
         if self.is_ready and not self.is_dragging and self.settings.close_on_focus_out:
-            scheduling.timer(0.07, self._close_if_unfocused)
+            self._start_timer(0.07, self._close_if_unfocused)
 
     def _close_if_unfocused(self) -> None:
         # Runs from a timer, so the window may already be closed.
-        if self.is_focused or not self.get_application():
+        if self.is_focused or not self.get_visible():
             return
         self.close(save_query=not self._awaiting_app_focus)
 
     def _close_if_open(self) -> None:
         # Runs from a timer, so the window may already be closed.
-        if self.get_application():
+        if self.get_visible():
             self.close()
 
     def on_focus_in(self) -> None:
@@ -412,8 +465,12 @@ class UlauncherWindow(Gtk.ApplicationWindow):
         if not self._css_provider:
             self._css_provider = Gtk.CssProvider()
         theme = Theme.load(self.settings.theme_name)
+        self._theme_css = None
         try:
-            self._css_provider.load_from_data(theme.get_css(self._get_shadow_size()).encode())
+            css = theme.get_css(self._get_shadow_size())
+            # Kept before GTK parses it, so a theme GTK rejects is not reloaded and logged on every open
+            self._theme_css = css
+            self._css_provider.load_from_data(css.encode())
         except (OSError, GLib.Error, ValueError, re.error):
             logger.exception('Could not apply theme "%s"', theme.name)
             fallback = Theme.load(DEFAULT_THEME)
@@ -478,18 +535,25 @@ class UlauncherWindow(Gtk.ApplicationWindow):
         if take_activation_pending() and _activation_needs_focus and self.is_focused:
             logger.info("Waiting for the launched app to take focus")
             self._awaiting_app_focus = True
-            scheduling.timer(_APP_FOCUS_TIMEOUT_SEC, self._close_if_open)
+            self._start_timer(_APP_FOCUS_TIMEOUT_SEC, self._close_if_open)
             return
         logger.info("Closing Ulauncher window")
-        if save_query and self.settings.auto_resume:
-            self.flush_query()  # the kept query is the whole typed text
-        else:
-            self._cancel_pending_query()
-            self.get_app().set_query("", update_input=False)
-        if self.settings.grab_mouse_pointer:
-            self.toggle_grab_pointer_device(False)
-        super().close()
-        self.destroy()
+        self._cancel_timers()
+        try:
+            if save_query and self.settings.auto_resume:
+                self.flush_query()  # the kept query is the whole typed text
+            else:
+                # Clears the entry and the results while still open, so the next open starts blank.
+                # Runs the query even when the entry is empty already, since its results may not be.
+                self.get_app().set_query("", update_input=False)
+                self._cancel_pending_query()
+                self.set_input("")
+                self.run_query()
+            if self.settings.grab_mouse_pointer:
+                self.toggle_grab_pointer_device(False)
+        finally:
+            # Hiding keeps the window for the next open. The app drops it from its open windows on "hide".
+            self.hide()
         # A full collection walks every long-lived object, which took 8 to 23 ms when measured. Run it
         # while nobody types, so the automatic ones come rarely.
         scheduling.run_when_idle(gc.collect)
