@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import re
@@ -460,6 +461,8 @@ class UlauncherWindow(Gtk.ApplicationWindow):
             self.toggle_grab_pointer_device(False)
         super().close()
         self.destroy()
+        # The closed window leaves reference cycles, and Python rarely runs a full collection by itself
+        scheduling.run_when_idle(gc.collect)
 
     def toggle_grab_pointer_device(self, grab: bool) -> None:
         if window := self.get_window():
