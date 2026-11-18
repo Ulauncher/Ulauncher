@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_EXE_ICON = f"{paths.ASSETS}/icons/executable.png"
 
 
-@lru_cache(maxsize=50)
+@lru_cache(maxsize=512)
 def load_icon_surface(icon: str, size: int, scaling_factor: int = 1) -> ImageSurface:
     from gi.repository import Gdk, GdkPixbuf
 
