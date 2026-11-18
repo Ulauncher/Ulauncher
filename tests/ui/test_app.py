@@ -113,3 +113,14 @@ def test_restart__decides_by_unit_state(
         controller.restart.assert_called_once_with(no_block=True)
     assert run_when_idle.called == expect_quit
     assert app.restart_requested == expect_reexec
+
+
+def test_window_ready__reloads_only_changed_triggers(mocker: MockerFixture) -> None:
+    app = UlauncherApp.__new__(UlauncherApp)
+    app.core = mocker.Mock()
+    app.query = "fire"
+
+    app.window_ready()
+
+    app.core.load_triggers.assert_called_once_with()
+    app.core.set_query.assert_called_once_with("fire", app.show_results)
