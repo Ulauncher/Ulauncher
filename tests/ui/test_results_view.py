@@ -206,3 +206,110 @@ class TestResultsViewStreaming:
         view.render(self._update(["a", "b"], query="q2"))
         assert view._user_selected is False
         assert view._index == 0
+
+
+class TestResultsViewVisibleRowsFirst:
+    """Rows past the visible height are built when idle, unless something needs them sooner."""
+
+    @pytest.fixture(autouse=True)
+    def _no_scroll(self, mocker: MockerFixture) -> None:
+        mocker.patch("ulauncher.ui.result_widget.ResultWidget.scroll_to_focus")
+
+    @pytest.fixture
+    def view(self) -> ResultsView:
+        settings = MagicMock()
+        settings.get_jump_keys.return_value = list("1234567890abcdefghijklmnopqrstuvwxyz")
+        view = ResultsView(settings, lambda *_: None, lambda *_: None)
+        view.set_max_height(150)
+        return view
+
+    @staticmethod
+    def _update(count: int, query: str = "q", selected_name: str | None = None) -> ResultsUpdate:
+        results = [Result(name=f"r{i}", searchable=True) for i in range(count)]
+        return results_update(results, Query(None, query), selected_name)
+
+    @staticmethod
+    def _run_idle() -> None:
+        from ulauncher.gi import GLib
+
+        context = GLib.MainContext.default()
+        while context.pending():
+            context.iteration(False)
+
+    def test_builds_the_rows_that_fill_the_height_then_the_rest_when_idle(self, view: ResultsView) -> None:
+        view.render(self._update(30))
+        assert 1 <= len(view._widgets) < 30
+
+        self._run_idle()
+
+        assert [w.result.name for w in view._widgets] == [f"r{i}" for i in range(30)]
+
+    def test_selects_a_remembered_pick_past_the_first_rows(self, view: ResultsView) -> None:
+        view.render(self._update(30, selected_name="r25"))
+
+        active = view.get_active_result()
+        assert active is not None
+        assert active.name == "r25"
+
+    def test_go_up_from_first_wraps_to_the_last_result(self, view: ResultsView) -> None:
+        view.render(self._update(30))
+
+        view.go_up()
+
+        active = view.get_active_result()
+        assert active is not None
+        assert active.name == "r29"
+
+    def test_a_new_query_drops_rows_not_built_yet(self, view: ResultsView) -> None:
+        view.render(self._update(30, query="q1"))
+        view.render(self._update(3, query="q2"))
+
+        self._run_idle()
+
+        assert [w.result.name for w in view._widgets] == ["r0", "r1", "r2"]
+
+
+def test_destroy__cancels_rows_waiting_to_be_built(mocker: MockerFixture) -> None:
+    mocker.patch("ulauncher.ui.result_widget.ResultWidget.scroll_to_focus")
+    settings = MagicMock()
+    settings.get_jump_keys.return_value = list("1234567890")
+    view = ResultsView(settings, lambda *_: None, lambda *_: None)
+    view.set_max_height(100)
+    view.render(results_update([Result(name=f"r{i}") for i in range(10)], Query(None, "q")))
+    pending = view._pending_rows
+    assert pending is not None
+
+    view.destroy()
+
+    assert pending.source is None
+
+
+def test_a_row_built_for_a_selection_scrolls_into_view_once_laid_out() -> None:
+    import time
+
+    from gi.repository import Gtk
+
+    def lay_out() -> None:
+        # the frame clock paces layout, so wait a few frames
+        for _ in range(6):
+            while Gtk.events_pending():
+                Gtk.main_iteration_do(False)
+            time.sleep(0.02)
+
+    settings = MagicMock()
+    settings.get_jump_keys.return_value = list("1234567890abcdefghij")
+    view = ResultsView(settings, lambda *_: None, lambda *_: None)
+    view.set_max_height(200)
+    window = Gtk.OffscreenWindow()
+    window.add(view)
+    window.show()
+    view.render(results_update([Result(name=f"r{i}") for i in range(20)], Query(None, "q")))
+
+    view.go_up()  # wraps to the last row before the rows past the visible height are built
+    lay_out()
+
+    last = view._widgets[-1]
+    adjustment = view.get_vadjustment()
+    assert last.result.name == "r19"
+    assert adjustment.get_value() + adjustment.get_page_size() >= last.get_allocation().y + last.get_allocated_height()
+    window.destroy()
