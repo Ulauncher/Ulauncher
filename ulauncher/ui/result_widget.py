@@ -10,6 +10,7 @@ from ulauncher.internals.result import Result
 from ulauncher.ui.helpers.text_highlighter import highlight_text
 from ulauncher.ui.load_icon_surface import load_icon_surface
 
+ICON_SIZE = 40
 ELLIPSIZE_MIN_LENGTH = 6
 ELLIPSIZE_FORCE_AT_LENGTH = 20
 logger = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ class ResultWidget(Gtk.EventBox):
         self._on_select = on_select
         self._on_activate = on_activate
         self.jump_keys = jump_keys
-        icon_size = 25 if result.compact else 40
+        icon_size = 25 if result.compact else ICON_SIZE
         icon_box = 25 if result.compact else 50
         inner_margin_x = int(5.0 * text_scaling_factor)
         outer_margin_x = int((23.0 if result.compact else 20.0) * text_scaling_factor)

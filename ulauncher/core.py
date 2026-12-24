@@ -101,6 +101,9 @@ class UlauncherCore:
                             current_trigger.__class__.__name__,
                         )
 
+    def get_trigger_icons(self) -> list[str]:
+        return [trigger.icon for trigger in itertools.chain.from_iterable(self._trigger_cache.values()) if trigger.icon]
+
     def set_query(self, query_str: str, callback: ResultsCallback) -> None:
         """Set the query string and propagate the update to the modes."""
         if not query_str:
