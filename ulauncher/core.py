@@ -68,12 +68,12 @@ class UlauncherCore:
     def load_triggers(self, force: bool = False) -> None:
         """Load or refresh triggers from modes that have changes."""
         claimed_keywords: dict[str, Result] = {}
-        outdated_modes: set[Mode] = set()
+        outdated_modes: list[Mode] = []
 
         # load claimed keywords and modes that need to be refreshed
         for mode in get_modes():
             if force or mode.has_trigger_changes():
-                outdated_modes.add(mode)
+                outdated_modes.append(mode)
             else:
                 claimed_keywords.update(self._keyword_cache[mode])
 
