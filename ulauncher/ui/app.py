@@ -46,6 +46,7 @@ class UlauncherApp(Gtk.Application):
     # App-scoped query/mode controller, shared by every launcher window.
     core: UlauncherCore
     windows: WeakValueDictionary[Literal["main", "preferences"], Gtk.ApplicationWindow]
+    _pending_query: scheduling.Context | None = None
     _tray_icon: ulauncher.ui.helpers.tray_icon.TrayIcon | None = None  # pyrefly: ignore[implicit-import]
 
     @staticmethod
@@ -69,11 +70,17 @@ class UlauncherApp(Gtk.Application):
         self.query = value.lstrip()
         if update_input and (main_window := self.windows.get("main")) and isinstance(main_window, UlauncherWindow):
             main_window.set_input(self.query)
+            self.flush_query()
 
     def query_changed(self, query_str: str) -> None:
-        """Run the new query string through the core and render the results."""
+        """Update the query and render its results when idle, so that keys arriving together share one search."""
         self.query = query_str.lstrip()
-        self.core.set_query(self.query, self.show_results)
+        if not self._pending_query:
+            self._pending_query = scheduling.run_when_idle(self.reload_query)
+
+    def flush_query(self) -> None:
+        if self._pending_query:
+            self.reload_query()
 
     def activate_result(self, result: Result, alt: bool) -> None:
         self.core.activate_result(result, self.show_results, alt)
@@ -85,10 +92,13 @@ class UlauncherApp(Gtk.Application):
     def window_ready(self) -> None:
         # The window decides when this runs, to control startup performance.
         self.core.load_triggers(force=True)
-        self.core.set_query(self.query, self.show_results)
+        self.reload_query()
 
     @events.on
     def reload_query(self) -> None:
+        if self._pending_query:
+            self._pending_query.cancel()
+            self._pending_query = None
         if "main" in self.windows:
             self.core.set_query(self.query, self.show_results)
 

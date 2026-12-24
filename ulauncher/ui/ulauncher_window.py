@@ -298,6 +298,11 @@ class UlauncherWindow(Gtk.ApplicationWindow):
             self.get_app().show_preferences()
             return True
 
+        # Any key that doesn't type text may act on the results, so they must match the query
+        is_typing = event.string and event.string.isprintable() and not (ctrl or alt)
+        if not is_typing:
+            self.get_app().flush_query()
+
         if (
             keyname == "BackSpace"
             and not ctrl
