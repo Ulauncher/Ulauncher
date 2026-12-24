@@ -1,7 +1,19 @@
 from __future__ import annotations
 
 # MutableMapping from typing (not collections.abc) supports subscript syntax on Python 3.8 for class bases.
-from typing import TYPE_CHECKING, Any, Callable, Generic, Iterator, MutableMapping, TypeVar, cast, get_args, get_origin
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    ClassVar,
+    Generic,
+    Iterator,
+    MutableMapping,
+    TypeVar,
+    cast,
+    get_args,
+    get_origin,
+)
 
 from ulauncher.data._file_cache import _load_cached_file_instance, _save_cached_file_instance
 
@@ -15,7 +27,7 @@ K = TypeVar("K", bound=str)
 class JsonKeyValueConf(MutableMapping[str, V], Generic[K, V]):
     """File-backed mapping config for JSON objects with arbitrary string keys."""
 
-    _value_type: type[object] | None = None
+    _value_type: ClassVar[type[object] | None] = None
 
     def __init_subclass__(cls) -> None:
         super().__init_subclass__()

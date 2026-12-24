@@ -54,7 +54,8 @@ def _create_menu_item(label: str, handler: Callable[[Any], None]) -> Gtk.MenuIte
 
 
 class TrayIcon(GObject.Object):
-    _indicator: Any | None = None
+    xapp_indicator: Any | None = None
+    aya_indicator: Any | None = None
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -118,8 +119,8 @@ class TrayIcon(GObject.Object):
         return bool(tray_icon_lib)
 
     def switch(self, status: bool = False) -> None:
-        if tray_icon_lib == "XApp":
+        if self.xapp_indicator:
             self.xapp_indicator.set_visible(status)
-        elif tray_icon_lib == "AyatanaIndicator":
+        elif self.aya_indicator:
             aya_status = getattr(AyatanaIndicator.IndicatorStatus, "ACTIVE" if status else "PASSIVE")
             self.aya_indicator.set_status(aya_status)
