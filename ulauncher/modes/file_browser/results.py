@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from os.path import basename, isdir
 from typing import Dict, Literal
 
@@ -30,7 +31,8 @@ class FileResult(Result):
     def __init__(self, path: str) -> None:
         is_dir = isdir(path)
         super().__init__(
-            name=basename(path),
+            # GTK rejects names that aren't valid UTF-8
+            name=os.fsencode(basename(path)).decode(errors="replace"),
             icon=get_icon_from_path(path, is_dir),
             actions=_FOLDER_ACTIONS if is_dir else _FILE_ACTIONS,
         )
