@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import islice
 from typing import Callable, Iterator
 
 from ulauncher import app_id
@@ -56,7 +57,7 @@ class AppMode(Mode):
         """Get the top {N} apps (by recency-weighted score) to show when the query is empty"""
         if not Settings.load().enable_application_mode:
             return []
-        return list(filter(None, map(AppResult.from_id, AppRankings.load().get_app_ids())))[:limit]
+        return list(islice(filter(None, map(AppResult.from_id, AppRankings.load().get_app_ids())), limit))
 
     def activate_result(
         self,
