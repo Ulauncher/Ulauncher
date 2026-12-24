@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Callable
+from math import inf
+from typing import TYPE_CHECKING, Callable, cast
 
 from gi.repository import Gdk, Gtk
 
+from ulauncher.internals.query import Query
 from ulauncher.utils import scheduling
 
 if TYPE_CHECKING:
-    from ulauncher.internals.query import Query
     from ulauncher.internals.result import Result
     from ulauncher.internals.results_update import ResultsUpdate
     from ulauncher.ui.result_widget import ResultWidget
@@ -23,7 +24,7 @@ class ResultsView(Gtk.ScrolledWindow):
     _has_wrapped_results = False
     _index = 0
     _user_selected = False  # True once the user actively moved the selection (keyboard/mouse)
-    _query = ""
+    _query = Query(None, "")
 
     def __init__(
         self,
@@ -41,12 +42,14 @@ class ResultsView(Gtk.ScrolledWindow):
         self._apply_css = apply_css
         self._activate_result = activate_result
         self._widgets: list[ResultWidget] = []
+        self._unbuilt: list[Result] = []
         self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._box.get_style_context().add_class("result-box")
         self._box.connect("size-allocate", self._fit_results_height)
         self.add(self._box)
         # GTK only detaches the box from its implicit viewport, which would keep the rows and the window alive
         self.connect("destroy", lambda *_: self._box.destroy())
+        self.get_vadjustment().connect("value-changed", self._on_scroll)
 
     @property
     def has_results(self) -> bool:
@@ -54,12 +57,14 @@ class ResultsView(Gtk.ScrolledWindow):
 
     def set_max_height(self, height: int) -> None:
         self.set_property("max-content-height", height)
+        # The rows built so far may not fill the new height
+        self._build_rows(inf)
 
     def render(self, update: ResultsUpdate) -> None:
         # A new query resets navigation; streamed batches of the same query keep the user's pick.
-        if str(update["query"]) != self._query:
-            self._query = str(update["query"])
+        if str(update["query"]) != str(self._query):
             self._user_selected = False
+        self._query = update["query"]
 
         if update["append"] and self._widgets:
             self._append_results(update)
@@ -71,21 +76,24 @@ class ResultsView(Gtk.ScrolledWindow):
         return selected.result if selected else None
 
     def select(self, index: int) -> None:
+        if index >= len(self._widgets):
+            self._build_remaining_rows()
         self._select(index)
         self._user_selected = True
 
     def go_up(self) -> None:
-        self.select((self._index or len(self._widgets)) - 1)
+        self.select((self._index or len(self._widgets) + len(self._unbuilt)) - 1)
 
     def go_down(self) -> None:
         next_index = self._index + 1
-        self.select(next_index if next_index < len(self._widgets) else 0)
+        self.select(next_index if next_index < len(self._widgets) + len(self._unbuilt) else 0)
 
     def _replace_results(self, update: ResultsUpdate) -> None:
         previous_pick = self.get_active_result() if self._user_selected else None
         self._box.foreach(lambda w: w.destroy())
         self._widgets = []
         self._index = 0
+        self._unbuilt = []
 
         result_list = update["results"][: self._limit()]
         # stock sizing works for single-line results; only wrapped ones need _fit_results_height
@@ -101,39 +109,47 @@ class ResultsView(Gtk.ScrolledWindow):
             logger.debug("Hiding results container, no results found")
             return
 
-        self._add_widgets(result_list, update["query"], start_index=0)
-        self._apply_selection(update["selected_name"], previous_pick)
+        logger.debug("Render %s results", len(result_list))
         self._box.set_margin_bottom(10)
         self._box.set_margin_top(3)
         self._apply_css(self._box)
+        self._unbuilt = result_list
+        max_height = self.get_property("max-content-height")
+        self._build_rows(max_height if max_height > 0 else inf)
+        preselectable_names = [update["selected_name"], previous_pick and previous_pick.name]
+        if any(result.name in preselectable_names for result in self._unbuilt):
+            self._build_rows(inf)
+        self._apply_selection(update["selected_name"], previous_pick)
         self.show_all()
-        logger.debug("Render %s results", len(self._widgets))
 
     def _append_results(self, update: ResultsUpdate) -> None:
-        existing = len(self._widgets)
-        new_results = update["results"][: max(0, self._limit() - existing)]
+        self._build_remaining_rows()
+        new_results = update["results"][: max(0, self._limit() - len(self._widgets))]
         if not new_results:
             return
         if any(result.wrap for result in new_results):
             self._has_wrapped_results = True
-        self._add_widgets(new_results, update["query"], start_index=existing)
+        self._unbuilt = new_results
+        self._build_rows(inf)
         # keep the user's pick; only (re)evaluate the default when they haven't navigated
         if not self._user_selected:
             self._apply_selection(update["selected_name"], None)
-        self._apply_css(self._box)
         self.show_all()
 
-    def _add_widgets(self, results: list[Result], query: Query, start_index: int) -> None:
+    def _build_rows(self, min_height: float) -> None:
+        """Build rows for the unbuilt results until the new rows are sure to reach min_height."""
         from ulauncher.ui.helpers.monitor import get_text_scaling_factor
-        from ulauncher.ui.result_widget import ResultWidget
+        from ulauncher.ui.result_widget import ResultWidget, get_icon_box_size
 
         jump_keys = self._settings.get_jump_keys()
         text_scaling_factor = get_text_scaling_factor()
-        for offset, result in enumerate(results):
+        height = 0
+        while self._unbuilt and height < min_height:
+            result = self._unbuilt.pop(0)
             widget = ResultWidget(
                 result,
-                start_index + offset,
-                query,
+                len(self._widgets),
+                self._query,
                 self.select,
                 self._select_and_activate,
                 jump_keys,
@@ -141,6 +157,19 @@ class ResultsView(Gtk.ScrolledWindow):
             )
             self._widgets.append(widget)
             self._box.add(widget)
+            self._apply_css(widget)
+            widget.show_all()
+            height += get_icon_box_size(result)
+
+    def _build_remaining_rows(self) -> None:
+        if self._unbuilt:
+            self._build_rows(inf)
+            # Lay out the new rows now, so that selecting one can scroll to it
+            cast("Gtk.Container", self.get_toplevel()).check_resize()
+
+    def _on_scroll(self, adjustment: Gtk.Adjustment) -> None:
+        if adjustment.get_value() > 0:
+            self._build_rows(inf)
 
     def _select_and_activate(self, index: int, alt: bool) -> None:
         self.select(index)

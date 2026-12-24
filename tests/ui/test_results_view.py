@@ -180,7 +180,9 @@ class TestResultsViewStreaming:
     def _update(
         names: list[str], query: str = "q", selected_name: str | None = None, append: bool = False
     ) -> ResultsUpdate:
-        return results_update([Result(name=name) for name in names], Query(None, query), selected_name, append)
+        return results_update(
+            [Result(name=name, searchable=True) for name in names], Query(None, query), selected_name, append
+        )
 
     def test_replace_preserves_user_pick_within_same_query(self, view: ResultsView) -> None:
         view.render(self._update(["a", "b", "c"]))
@@ -206,3 +208,25 @@ class TestResultsViewStreaming:
         view.render(self._update(["a", "b"], query="q2"))
         assert view._user_selected is False
         assert view._index == 0
+
+    def test_rows_not_built_yet_can_be_reached(self, view: ResultsView) -> None:
+        view.set_max_height(1)
+        view.render(self._update(["a", "b", "c"]))
+        assert len(view._widgets) == 1
+        view.go_up()
+        active = view.get_active_result()
+        assert active is not None
+        assert active.name == "c"
+
+    def test_preselects_result_whose_row_is_not_built_yet(self, view: ResultsView) -> None:
+        view.set_max_height(1)
+        view.render(self._update(["a", "b", "c"], selected_name="c"))
+        active = view.get_active_result()
+        assert active is not None
+        assert active.name == "c"
+
+    def test_append_comes_after_rows_not_built_yet(self, view: ResultsView) -> None:
+        view.set_max_height(1)
+        view.render(self._update(["a", "b"]))
+        view.render(self._update(["c"], append=True))
+        assert [widget.result.name for widget in view._widgets] == ["a", "b", "c"]

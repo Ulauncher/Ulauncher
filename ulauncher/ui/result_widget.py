@@ -16,6 +16,11 @@ ELLIPSIZE_FORCE_AT_LENGTH = 20
 logger = logging.getLogger(__name__)
 
 
+def get_icon_box_size(result: Result) -> int:
+    """Size of the square around the icon. A row is never lower than this."""
+    return 25 if result.compact else 50
+
+
 class ResultWidget(Gtk.EventBox):
     index: int = 0
     name: str
@@ -43,7 +48,7 @@ class ResultWidget(Gtk.EventBox):
         self._on_activate = on_activate
         self.jump_keys = jump_keys
         icon_size = 25 if result.compact else ICON_SIZE
-        icon_box = 25 if result.compact else 50
+        icon_box = get_icon_box_size(result)
         inner_margin_x = int(5.0 * text_scaling_factor)
         outer_margin_x = int((23.0 if result.compact else 20.0) * text_scaling_factor)
         margin_y = (2 if result.compact else 3) * text_scaling_factor
