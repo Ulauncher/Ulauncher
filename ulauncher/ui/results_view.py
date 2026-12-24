@@ -158,6 +158,7 @@ class ResultsView(Gtk.ScrolledWindow):
             self._widgets.append(widget)
             self._box.add(widget)
             self._apply_css(widget)
+            widget.highlight_name()
             widget.show_all()
             height += get_icon_box_size(result)
 

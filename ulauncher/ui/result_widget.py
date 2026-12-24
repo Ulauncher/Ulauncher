@@ -5,14 +5,13 @@ from typing import Callable
 
 from gi.repository import Gdk, Gtk, Pango
 
+from ulauncher.gi import GLib
 from ulauncher.internals.query import Query
 from ulauncher.internals.result import Result
 from ulauncher.ui.helpers.text_highlighter import highlight_text
 from ulauncher.ui.load_icon_surface import load_icon_surface
 
 ICON_SIZE = 40
-ELLIPSIZE_MIN_LENGTH = 6
-ELLIPSIZE_FORCE_AT_LENGTH = 20
 logger = logging.getLogger(__name__)
 
 
@@ -29,7 +28,7 @@ class ResultWidget(Gtk.EventBox):
     jump_keys: list[str]
     item_box: Gtk.EventBox
     shortcut_label: Gtk.Label
-    title_box: Gtk.Box
+    name_label: Gtk.Label
     text_container: Gtk.Box
 
     def __init__(
@@ -89,14 +88,16 @@ class ResultWidget(Gtk.EventBox):
 
         item_container.get_style_context().add_class("small-result-item")
 
-        self.title_box = Gtk.Box()
-        self.title_box.get_style_context().add_class("item-name")
-        self.title_box.get_style_context().add_class("item-text")
+        title_box = Gtk.Box()
+        title_box.get_style_context().add_class("item-name")
+        title_box.get_style_context().add_class("item-text")
+        self.name_label = self._make_text_label(result.name)
+        title_box.pack_start(self.name_label, True, True, 0)
 
         # title_box should fill vertical space if there's no description
         should_expand = not result.compact and not result.description
 
-        self.text_container.pack_start(self.title_box, should_expand, True, 0)
+        self.text_container.pack_start(title_box, should_expand, True, 0)
 
         item_container.set_property("margin-start", outer_margin_x)
         item_container.set_property("margin-end", outer_margin_x)
@@ -109,7 +110,6 @@ class ResultWidget(Gtk.EventBox):
             descr_label.get_style_context().add_class("item-text")
             descr_label.set_text(result.description)
             self.text_container.pack_start(descr_label, False, True, 0)
-        self.highlight_name()
 
     def _make_text_label(self, text: str = "") -> Gtk.Label:
         if self.result.wrap:
@@ -127,10 +127,12 @@ class ResultWidget(Gtk.EventBox):
 
     def select(self) -> None:
         self.item_box.get_style_context().add_class("selected")
+        self.highlight_name()
         self.scroll_to_focus()
 
     def deselect(self) -> None:
         self.item_box.get_style_context().remove_class("selected")
+        self.highlight_name()
 
     def scroll_to_focus(self) -> None:
         viewport = self.get_ancestor(Gtk.Viewport)
@@ -147,27 +149,28 @@ class ResultWidget(Gtk.EventBox):
             adjustment.set_value(bottom - viewport_height)
 
     def highlight_name(self) -> None:
-        if self.result.wrap:
-            # highlighting splits the name into labels that cannot reflow as one paragraph
-            labels = [self._make_text_label(self.result.name)]
-        elif (highlightable_input := self.result.get_highlightable_input(str(self.query))) and (
-            self.result.searchable or self.result.highlightable
-        ):
-            labels = []
-            for label_text, is_highlight in highlight_text(highlightable_input, self.result.name):
-                ellipsize_min = ELLIPSIZE_MIN_LENGTH if not is_highlight else ELLIPSIZE_FORCE_AT_LENGTH
-                ellipsize = Pango.EllipsizeMode.MIDDLE if len(label_text) > ellipsize_min else Pango.EllipsizeMode.NONE
-                label = Gtk.Label(label=label_text, ellipsize=ellipsize)
-                if is_highlight:
-                    label.get_style_context().add_class("item-highlight")
-                labels.append(label)
-        else:
-            labels = [Gtk.Label(label=self.result.name, ellipsize=Pango.EllipsizeMode.MIDDLE)]
+        """Color the parts matching the query. The theme has to be applied first, since it has the color."""
+        name = self.result.name
+        highlightable_input = self.result.get_highlightable_input(str(self.query))
+        can_highlight = (self.result.searchable or self.result.highlightable) and not self.result.wrap
+        if not highlightable_input or not can_highlight:
+            self.name_label.set_text(name)
+            return
 
-        # a wrapped label must fill the row so it has a width to reflow against
-        expand = self.result.wrap
-        for label in labels:
-            self.title_box.pack_start(label, expand, expand, 0)
+        color = self._get_highlight_color()
+        markup = ""
+        for text, is_highlight in highlight_text(highlightable_input, name):
+            escaped = GLib.markup_escape_text(text)
+            markup += f'<span foreground="{color}">{escaped}</span>' if is_highlight else escaped
+        self.name_label.set_markup(markup)
+
+    def _get_highlight_color(self) -> str:
+        style = self.name_label.get_style_context()
+        style.save()
+        style.add_class("item-highlight")
+        color = style.get_color(style.get_state())
+        style.restore()
+        return "#" + "".join(f"{round(c * 255):02x}" for c in (color.red, color.green, color.blue, color.alpha))
 
     def on_click(self, _widget: Gtk.Widget, event: Gdk.EventButton | None = None) -> None:
         alt = bool(event and event.button != 1)  # right click

@@ -1,3 +1,4 @@
+import re
 from typing import cast
 from unittest.mock import MagicMock
 
@@ -51,9 +52,8 @@ class TestResultWidget:
         res = Result(name="long name", description="long descr", wrap=True)
         widget = ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0)
 
-        name_label = cast("Gtk.Label", widget.title_box.get_children()[0])
         descr_label = cast("Gtk.Label", widget.text_container.get_children()[1])
-        for label in (name_label, descr_label):
+        for label in (widget.name_label, descr_label):
             assert label.get_line_wrap()
             assert label.get_ellipsize() == Pango.EllipsizeMode.NONE
 
@@ -63,20 +63,29 @@ class TestResultWidget:
         res = Result(name="long name", description="long descr")
         widget = ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0)
 
-        name_label = cast("Gtk.Label", widget.title_box.get_children()[0])
         descr_label = cast("Gtk.Label", widget.text_container.get_children()[1])
-        for label in (name_label, descr_label):
+        for label in (widget.name_label, descr_label):
             assert not label.get_line_wrap()
             assert label.get_ellipsize() == Pango.EllipsizeMode.MIDDLE
 
     def test_wrap__highlighting_is_skipped(self) -> None:
-        from gi.repository import Gtk
-
         res = Result(name="wrapped name", wrap=True, highlightable=True)
         widget = ResultWidget(res, 0, Query("wrap", None), noop, noop, JUMP_KEYS, 1.0)
+        widget.highlight_name()
+        assert widget.name_label.get_label() == "wrapped name"
 
-        # highlighting would split the name over multiple labels, which cannot wrap as one paragraph
-        children = widget.title_box.get_children()
-        assert len(children) == 1
-        assert cast("Gtk.Label", children[0]).get_text() == "wrapped name"
-        assert not any("item-highlight" in c.get_style_context().list_classes() for c in children)
+    @pytest.mark.parametrize(
+        ("name", "query", "markup"),
+        [
+            ("Tom & <Jerry>", "jerry", "Tom &amp; &lt;<span>Jerry</span>&gt;"),
+            ("Date & Time", "&", "Date <span>&amp;</span> Time"),
+            ("R&D", "r&d", "<span>R&amp;D</span>"),
+            ("a &amp; b", "amp", "a &amp;<span>amp</span>; b"),
+        ],
+    )
+    def test_highlight__marks_the_match_and_keeps_special_characters(self, name: str, query: str, markup: str) -> None:
+        res = Result(name=name, highlightable=True)
+        widget = ResultWidget(res, 0, Query(None, query), noop, noop, JUMP_KEYS, 1.0)
+        widget.highlight_name()
+        assert widget.name_label.get_text() == name
+        assert re.sub(r"<span [^>]*>", "<span>", widget.name_label.get_label()) == markup
