@@ -230,3 +230,10 @@ class TestResultsViewStreaming:
         view.render(self._update(["a", "b"]))
         view.render(self._update(["c"], append=True))
         assert [widget.result.name for widget in view._widgets] == ["a", "b", "c"]
+
+    def test_replace_shows_only_the_new_results_in_order(self, view: ResultsView) -> None:
+        batches: list[list[str]] = [["a", "b", "c"], ["d"], ["e", "f"], [], ["g", "h"]]
+        for names in batches:
+            view.render(self._update(names))
+            assert [widget.result.name for widget in view._widgets] == names
+            assert view._box.get_children() == view._widgets

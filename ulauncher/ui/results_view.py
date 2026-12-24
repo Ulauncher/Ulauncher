@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from math import inf
-from typing import TYPE_CHECKING, Callable, cast
+from typing import TYPE_CHECKING, Callable, Sequence, cast
 
 from gi.repository import Gdk, Gtk
 
@@ -90,12 +90,16 @@ class ResultsView(Gtk.ScrolledWindow):
 
     def _replace_results(self, update: ResultsUpdate) -> None:
         previous_pick = self.get_active_result() if self._user_selected else None
-        self._box.foreach(lambda w: w.destroy())
+        if self._selected:
+            self._selected.deselect()
+        old_rows = self._widgets
         self._widgets = []
         self._index = 0
         self._unbuilt = []
+        self.get_vadjustment().set_value(0)
 
         result_list = update["results"][: self._limit()]
+        had_wrapped_results = self._has_wrapped_results
         # stock sizing works for single-line results; only wrapped ones need _fit_results_height
         self._has_wrapped_results = any(result.wrap for result in result_list)
         if not self._has_wrapped_results:
@@ -105,6 +109,7 @@ class ResultsView(Gtk.ScrolledWindow):
             # Hide the scroll container when there are no results since it normally takes up a
             # minimum amount of space even if it is empty.
             self._user_selected = False
+            self._box.foreach(lambda w: w.destroy())
             self.hide()
             logger.debug("Hiding results container, no results found")
             return
@@ -112,10 +117,14 @@ class ResultsView(Gtk.ScrolledWindow):
         logger.debug("Render %s results", len(result_list))
         self._box.set_margin_bottom(10)
         self._box.set_margin_top(3)
-        self._apply_css(self._box)
         self._unbuilt = result_list
         max_height = self.get_property("max-content-height")
-        self._build_rows(max_height if max_height > 0 else inf)
+        # GTK keeps the height of a visible row when its text starts or stops wrapping
+        can_reuse_rows = not had_wrapped_results and not self._has_wrapped_results
+        self._build_rows(max_height if max_height > 0 else inf, old_rows if can_reuse_rows else ())
+        for row in old_rows:
+            if row not in self._widgets:
+                row.destroy()
         preselectable_names = [update["selected_name"], previous_pick and previous_pick.name]
         if any(result.name in preselectable_names for result in self._unbuilt):
             self._build_rows(inf)
@@ -136,7 +145,7 @@ class ResultsView(Gtk.ScrolledWindow):
             self._apply_selection(update["selected_name"], None)
         self.show_all()
 
-    def _build_rows(self, min_height: float) -> None:
+    def _build_rows(self, min_height: float, reusable_rows: Sequence[ResultWidget] = ()) -> None:
         """Build rows for the unbuilt results until the new rows are sure to reach min_height."""
         from ulauncher.ui.helpers.monitor import get_text_scaling_factor
         from ulauncher.ui.result_widget import ResultWidget, get_row_size
@@ -146,20 +155,16 @@ class ResultsView(Gtk.ScrolledWindow):
         height = 0
         while self._unbuilt and height < min_height:
             result = self._unbuilt.pop(0)
-            widget = ResultWidget(
-                result,
-                len(self._widgets),
-                self._query,
-                self.select,
-                self._select_and_activate,
-                jump_keys,
-                text_scaling_factor,
-            )
-            self._widgets.append(widget)
-            self._box.add(widget)
-            self._apply_css(widget)
-            widget.highlight_name()
+            index = len(self._widgets)
+            if index < len(reusable_rows):
+                widget = reusable_rows[index]
+            else:
+                widget = ResultWidget(self.select, self._select_and_activate, jump_keys, text_scaling_factor)
+                self._box.add(widget)
+                self._apply_css(widget)
+            widget.set_result(result, index, self._query)
             widget.show_all()
+            self._widgets.append(widget)
             height += get_row_size(result).icon_box
 
     def _build_remaining_rows(self) -> None:

@@ -1,5 +1,4 @@
 import re
-from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -12,8 +11,10 @@ from ulauncher.ui.result_widget import ResultWidget
 JUMP_KEYS = ["1", "2", "3", "4", "5"]
 
 
-def noop(*_args: object) -> None:
-    pass
+def make_row(result: Result, query: Query) -> ResultWidget:
+    row = ResultWidget(lambda *_: None, lambda *_: None, JUMP_KEYS, 1.0)
+    row.set_result(result, 0, query)
+    return row
 
 
 class TestResultWidget:
@@ -21,18 +22,20 @@ class TestResultWidget:
     def scroll_to_focus(self, mocker: MockerFixture) -> MagicMock:
         return mocker.patch("ulauncher.ui.result_widget.ResultWidget.scroll_to_focus")
 
-    def test_descr(self) -> None:
-        assert (
-            len(ResultWidget(Result(), 0, Query("", None), noop, noop, JUMP_KEYS, 1.0).text_container.get_children())
-            == 1
-        )
-        res = Result(description="descr")
-        assert len(ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0).text_container.get_children()) == 2
-        res = Result(description="descr", compact=True)
-        assert len(ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0).text_container.get_children()) == 1
+    @pytest.mark.parametrize(
+        ("result", "is_visible"),
+        [
+            (Result(), False),
+            (Result(description="descr"), True),
+            (Result(description="descr", compact=True), False),
+        ],
+    )
+    def test_descr(self, result: Result, is_visible: bool) -> None:
+        widget = make_row(result, Query("", None))
+        assert widget.descr_label.get_visible() is is_visible
 
     def test_select(self) -> None:
-        result_wgt = ResultWidget(Result(), 0, Query("query", None), noop, noop, JUMP_KEYS, 1.0)
+        result_wgt = make_row(Result(), Query("query", None))
         style = result_wgt.item_box.get_style_context()
         assert "selected" not in style.list_classes()
         result_wgt.select()
@@ -41,37 +44,32 @@ class TestResultWidget:
         assert "selected" not in style.list_classes()
 
     def test_shortcut(self) -> None:
-        result_wgt = ResultWidget(Result(), 0, Query("query", None), noop, noop, JUMP_KEYS, 1.0)
+        result_wgt = make_row(Result(), Query("query", None))
         assert result_wgt.shortcut_label.get_text() == "Alt+1"
         result_wgt.set_index(2)
         assert result_wgt.shortcut_label.get_text() == "Alt+3"
 
     def test_wrap__name_and_description_labels_wrap_instead_of_ellipsizing(self) -> None:
-        from gi.repository import Gtk, Pango
+        from gi.repository import Pango
 
         res = Result(name="long name", description="long descr", wrap=True)
-        widget = ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0)
-
-        descr_label = cast("Gtk.Label", widget.text_container.get_children()[1])
-        for label in (widget.name_label, descr_label):
+        widget = make_row(res, Query("", None))
+        for label in (widget.name_label, widget.descr_label):
             assert label.get_line_wrap()
             assert label.get_ellipsize() == Pango.EllipsizeMode.NONE
 
     def test_wrap__defaults_to_single_ellipsized_line(self) -> None:
-        from gi.repository import Gtk, Pango
+        from gi.repository import Pango
 
         res = Result(name="long name", description="long descr")
-        widget = ResultWidget(res, 0, Query("", None), noop, noop, JUMP_KEYS, 1.0)
-
-        descr_label = cast("Gtk.Label", widget.text_container.get_children()[1])
-        for label in (widget.name_label, descr_label):
+        widget = make_row(res, Query("", None))
+        for label in (widget.name_label, widget.descr_label):
             assert not label.get_line_wrap()
             assert label.get_ellipsize() == Pango.EllipsizeMode.MIDDLE
 
     def test_wrap__highlighting_is_skipped(self) -> None:
         res = Result(name="wrapped name", wrap=True, highlightable=True)
-        widget = ResultWidget(res, 0, Query("wrap", None), noop, noop, JUMP_KEYS, 1.0)
-        widget.highlight_name()
+        widget = make_row(res, Query("wrap", None))
         assert widget.name_label.get_label() == "wrapped name"
 
     @pytest.mark.parametrize(
@@ -84,8 +82,15 @@ class TestResultWidget:
         ],
     )
     def test_highlight__marks_the_match_and_keeps_special_characters(self, name: str, query: str, markup: str) -> None:
-        res = Result(name=name, highlightable=True)
-        widget = ResultWidget(res, 0, Query(None, query), noop, noop, JUMP_KEYS, 1.0)
-        widget.highlight_name()
+        widget = make_row(Result(name=name, highlightable=True), Query(None, query))
         assert widget.name_label.get_text() == name
         assert re.sub(r"<span [^>]*>", "<span>", widget.name_label.get_label()) == markup
+
+    def test_set_result__leaves_nothing_from_the_previous_result(self) -> None:
+        old = Result(name="old", description="old descr", highlightable=True)
+        widget = make_row(old, Query(None, "old"))
+        widget.set_result(Result(name="new", compact=True, wrap=True), len(JUMP_KEYS), Query(None, "new"))
+        assert widget.name_label.get_label() == "new"
+        assert widget.name_label.get_line_wrap()
+        assert not widget.descr_label.get_visible()
+        assert not widget.shortcut_label.get_text()
