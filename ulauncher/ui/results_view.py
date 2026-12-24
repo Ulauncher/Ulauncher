@@ -45,6 +45,8 @@ class ResultsView(Gtk.ScrolledWindow):
         self._box.get_style_context().add_class("result-box")
         self._box.connect("size-allocate", self._fit_results_height)
         self.add(self._box)
+        # GTK only detaches the box from its implicit viewport, which would keep the rows and the window alive
+        self.connect("destroy", lambda *_: self._box.destroy())
 
     @property
     def has_results(self) -> bool:
