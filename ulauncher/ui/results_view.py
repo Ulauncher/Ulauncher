@@ -124,12 +124,20 @@ class ResultsView(Gtk.ScrolledWindow):
         self.show_all()
 
     def _add_widgets(self, results: list[Result], query: Query, start_index: int) -> None:
+        from ulauncher.ui.helpers.monitor import get_text_scaling_factor
         from ulauncher.ui.result_widget import ResultWidget
 
         jump_keys = self._settings.get_jump_keys()
+        text_scaling_factor = get_text_scaling_factor()
         for offset, result in enumerate(results):
             widget = ResultWidget(
-                result, start_index + offset, query, self.select, self._select_and_activate, jump_keys
+                result,
+                start_index + offset,
+                query,
+                self.select,
+                self._select_and_activate,
+                jump_keys,
+                text_scaling_factor,
             )
             self._widgets.append(widget)
             self._box.add(widget)
