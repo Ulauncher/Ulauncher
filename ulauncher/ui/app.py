@@ -153,12 +153,12 @@ class UlauncherApp(Gtk.Application):
             def _warm_triggers() -> None:
                 if "main" not in self.windows:
                     from ulauncher.ui.load_icon_surface import preload_icon_surfaces
-                    from ulauncher.ui.result_widget import ICON_SIZE
+                    from ulauncher.ui.result_widget import NORMAL_SIZE
 
                     self.core.load_triggers(force=True)
                     # Rows also load their icon before they have a parent
                     scaling_factor = Gtk.Image().get_scale_factor()
-                    preload_icon_surfaces(iter(self.core.get_trigger_icons()), ICON_SIZE, scaling_factor)
+                    preload_icon_surfaces(iter(self.core.get_trigger_icons()), NORMAL_SIZE.icon, scaling_factor)
 
             scheduling.run_when_idle(_warm_triggers)
 

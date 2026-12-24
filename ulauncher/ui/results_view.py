@@ -139,7 +139,7 @@ class ResultsView(Gtk.ScrolledWindow):
     def _build_rows(self, min_height: float) -> None:
         """Build rows for the unbuilt results until the new rows are sure to reach min_height."""
         from ulauncher.ui.helpers.monitor import get_text_scaling_factor
-        from ulauncher.ui.result_widget import ResultWidget, get_icon_box_size
+        from ulauncher.ui.result_widget import ResultWidget, get_row_size
 
         jump_keys = self._settings.get_jump_keys()
         text_scaling_factor = get_text_scaling_factor()
@@ -160,7 +160,7 @@ class ResultsView(Gtk.ScrolledWindow):
             self._apply_css(widget)
             widget.highlight_name()
             widget.show_all()
-            height += get_icon_box_size(result)
+            height += get_row_size(result).icon_box
 
     def _build_remaining_rows(self) -> None:
         if self._unbuilt:

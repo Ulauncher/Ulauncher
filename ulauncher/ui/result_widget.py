@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Callable
+from typing import Callable, NamedTuple
 
 from gi.repository import Gdk, Gtk, Pango
 
@@ -11,13 +11,22 @@ from ulauncher.internals.result import Result
 from ulauncher.ui.helpers.text_highlighter import highlight_text
 from ulauncher.ui.load_icon_surface import load_icon_surface
 
-ICON_SIZE = 40
 logger = logging.getLogger(__name__)
 
 
-def get_icon_box_size(result: Result) -> int:
-    """Size of the square around the icon. A row is never lower than this."""
-    return 25 if result.compact else 50
+class RowSize(NamedTuple):
+    icon: int
+    icon_box: int  # the square around the icon, which a row is never lower than
+    margin_x: int
+    margin_y: int
+
+
+NORMAL_SIZE = RowSize(icon=40, icon_box=50, margin_x=20, margin_y=3)
+COMPACT_SIZE = RowSize(icon=25, icon_box=25, margin_x=23, margin_y=2)
+
+
+def get_row_size(result: Result) -> RowSize:
+    return COMPACT_SIZE if result.compact else NORMAL_SIZE
 
 
 class ResultWidget(Gtk.EventBox):
@@ -46,11 +55,10 @@ class ResultWidget(Gtk.EventBox):
         self._on_select = on_select
         self._on_activate = on_activate
         self.jump_keys = jump_keys
-        icon_size = 25 if result.compact else ICON_SIZE
-        icon_box = get_icon_box_size(result)
+        size = get_row_size(result)
         inner_margin_x = int(5.0 * text_scaling_factor)
-        outer_margin_x = int((23.0 if result.compact else 20.0) * text_scaling_factor)
-        margin_y = (2 if result.compact else 3) * text_scaling_factor
+        outer_margin_x = int(size.margin_x * text_scaling_factor)
+        margin_y = int(size.margin_y * text_scaling_factor)
 
         super().__init__()
         self.get_style_context().add_class("item-frame")
@@ -65,8 +73,8 @@ class ResultWidget(Gtk.EventBox):
         self.item_box.add(item_container)
 
         icon = Gtk.Image()
-        icon.set_from_surface(load_icon_surface(result.icon or "gtk-missing-image", icon_size, self.get_scale_factor()))
-        icon.set_size_request(icon_box, icon_box)
+        icon.set_from_surface(load_icon_surface(result.icon or "gtk-missing-image", size.icon, self.get_scale_factor()))
+        icon.set_size_request(size.icon_box, size.icon_box)
         icon.get_style_context().add_class("item-icon")
         item_container.pack_start(icon, False, True, 0)
 
