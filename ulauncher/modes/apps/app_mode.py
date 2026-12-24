@@ -4,7 +4,7 @@ import logging
 from typing import Callable, Iterator
 
 from ulauncher import app_id
-from ulauncher.gi import GioUnix
+from ulauncher.gi import Gio, GioUnix
 from ulauncher.internals import effects
 from ulauncher.internals.query import Query
 from ulauncher.internals.result import Result
@@ -18,6 +18,12 @@ logger = logging.getLogger(__name__)
 
 
 class AppMode(Mode):
+    def __init__(self) -> None:
+        self._apps: list[GioUnix.DesktopAppInfo] = []
+        # Keep a reference, or the monitor is freed
+        self._app_monitor = Gio.AppInfoMonitor.get()
+        self._app_monitor.connect("changed", lambda *_: self._apps.clear())
+
     def handle_query(self, _query: Query, callback: Callable[[effects.EffectMessage], None]) -> None:
         # App mode contributes search triggers but does not handle direct query-mode execution.
         callback(effects.render_results([]))
@@ -28,8 +34,9 @@ class AppMode(Mode):
         if not settings.enable_application_mode:
             return
 
-        apps: list[GioUnix.DesktopAppInfo] = GioUnix.DesktopAppInfo.get_all()
-        for app in apps:
+        if not self._apps:
+            self._apps = GioUnix.DesktopAppInfo.get_all()
+        for app in self._apps:
             executable = app.get_executable()
             if not executable or not app.get_display_name():
                 continue
