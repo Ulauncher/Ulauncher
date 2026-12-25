@@ -26,7 +26,7 @@ def swap_dir(new_dir: str, target: str) -> bool:
     try:
         move(new_dir, target)
     except OSError:
-        logger.exception("Could not swap extension into %s; keeping the previous version", target)
+        logger.exception("Could not move the new version to %s; keeping the previous version", target)
         # A cross-device move can fail after partially creating target; clear it before restoring.
         rmtree(target, ignore_errors=True)
         if backed_up:
