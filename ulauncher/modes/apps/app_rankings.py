@@ -15,7 +15,7 @@ APP_RANKINGS_PATH = f"{paths.STATE}/app_rankings.json"
 DECAY_RATE = 3
 
 
-class AppRankings(JsonKeyValueConf[str, float]):
+class AppRankings(JsonKeyValueConf[float]):
     """
     Each app has a float score. Launching an app gives it +1 and slightly
     reduces every other app's score. This means an app you stop using will

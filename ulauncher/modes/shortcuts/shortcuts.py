@@ -59,7 +59,9 @@ class Shortcut(BaseDataClass):
         super().__setitem__(key, value)
 
 
-class Shortcuts(JsonKeyValueConf[str, Shortcut]):
+class Shortcuts(JsonKeyValueConf[Shortcut]):
+    _value_type = Shortcut
+
     @classmethod
     def load(cls) -> Shortcuts:  # type: ignore[override]
         file_path = f"{paths.CONFIG}/shortcuts.json"
