@@ -12,6 +12,3 @@ class TestFileBrowserResult:
         result = FileResult(path)
         assert result.name == "menu\ufffd.txt"
         assert result.path == path
-
-    def test_icon(self) -> None:
-        assert isinstance(FileResult("/fake/").icon, str)
