@@ -235,18 +235,17 @@ class ShortcutsView(views.BaseView):
         # Convert shortcuts to SidebarItems
         items: list[SidebarItem] = []
         for shortcut_id, shortcut in self.shortcuts.items():
-            if shortcut:  # Skip None values (deleted shortcuts)
-                icon_surface = load_icon_surface(shortcut.icon, views.ICON_SIZE_M, self.get_scale_factor())
-                icon_image = Gtk.Image.new_from_surface(icon_surface)
+            icon_surface = load_icon_surface(shortcut.icon, views.ICON_SIZE_M, self.get_scale_factor())
+            icon_image = Gtk.Image.new_from_surface(icon_surface)
 
-                item = SidebarItem(
-                    id=shortcut_id,
-                    icon=icon_image,
-                    name=shortcut.name or "Unnamed",
-                    description=shortcut.keyword,
-                    on_activate=self._on_shortcut_item_activated,
-                )
-                items.append(item)
+            item = SidebarItem(
+                id=shortcut_id,
+                icon=icon_image,
+                name=shortcut.name or "Unnamed",
+                description=shortcut.keyword,
+                on_activate=self._on_shortcut_item_activated,
+            )
+            items.append(item)
 
         self.layout.set_items(items, self.active_shortcut_id)
 
@@ -290,7 +289,7 @@ class ShortcutsView(views.BaseView):
     def _show_placeholder(self) -> None:
         """Show placeholder when no shortcut is selected"""
         self.save_button = None
-        has_shortcuts = any(self.shortcuts.values())
+        has_shortcuts = bool(self.shortcuts)
         heading = "Select a shortcut to edit" if has_shortcuts else "Create your first shortcut"
         hint = (
             "Choose a shortcut from the list or create a new one from the sidebar."
