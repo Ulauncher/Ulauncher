@@ -60,7 +60,13 @@ def get_matching_blocks(query_str: str, text: str) -> tuple[list[tuple[int, str]
               number of characters that matched
     """
     norm_text = _normalize_with_map(text)
-    blocks = SequenceMatcher(None, _normalize(query_str), norm_text.text).get_matching_blocks()[:-1]
+    norm_query = _normalize(query_str)
+    # Much faster than SequenceMatcher, which can also miss these in texts of 200 characters or more (autojunk)
+    if norm_query and norm_query in norm_text.text:
+        start, end = norm_text.orig_span(norm_text.text.index(norm_query), len(norm_query))
+        return [(start, text[start:end])], len(norm_query)
+
+    blocks = SequenceMatcher(None, norm_query, norm_text.text).get_matching_blocks()[:-1]
     spans: list[tuple[int, int]] = []
     total_len = 0
     for _, text_index, length in blocks:
