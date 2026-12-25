@@ -20,7 +20,6 @@ class HotkeyDialog(Gtk.Dialog):
         vbox.pack_start(self._hotkey_input, False, True, 0)
 
         notice_label = Gtk.Label(use_markup=True, label=f"<i><small>{footer_notice}</small></i>", wrap=True)
-        notice_label.set_line_wrap(True)
         vbox.pack_start(notice_label, False, True, 0)
 
         self.get_content_area().add(vbox)
