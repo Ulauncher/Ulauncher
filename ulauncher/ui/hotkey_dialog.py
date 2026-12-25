@@ -69,4 +69,5 @@ class HotkeyDialog(Gtk.Dialog):
 
     def run(self, *args: Any, **kwargs: Any) -> str:
         super().run(*args, **kwargs)
+        self.destroy()
         return self._hotkey
