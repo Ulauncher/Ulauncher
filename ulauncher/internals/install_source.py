@@ -4,6 +4,7 @@ import contextlib
 import json
 import logging
 import os
+import zlib
 from datetime import datetime, timezone
 from os.path import basename, getmtime, isdir
 from pathlib import Path
@@ -339,7 +340,8 @@ class InstallSource(UrlParseResult):
                     rmtree(target_dir)
                 move(tmp_dir, target_dir)
             return commit_hash, getmtime(target_dir)
-        except (TarError, OSError) as e:
+        # A cut-off or damaged gzip stream raises EOFError or zlib.error, which TarError doesn't cover.
+        except (TarError, OSError, EOFError, zlib.error) as e:
             msg = f"Failed to install {self.url}: {e}"
             raise install_errors.InstallError(msg) from e
 
