@@ -204,7 +204,7 @@ class TestDownload:
     @patch("ulauncher.internals.install_source.run_command")
     def test_git_checkout_path_returns_hash_and_timestamp(self, mock_run: MagicMock, *_: Any) -> None:
         def side_effect(cmd: list[str], on_success: Callable[[Any], None], _on_error: Any, **_kw: Any) -> None:
-            on_success("1700000000\n" if "show" in cmd else "")
+            on_success("1700000000\n" if "log" in cmd else "")
 
         mock_run.side_effect = side_effect
         # example.com has no download_url_template, so download() takes the git checkout path
@@ -229,7 +229,7 @@ class TestDownload:
     def test_unparsable_commit_timestamp_maps_to_install_error(self, mock_run: MagicMock, *_: Any) -> None:
         # A raw ValueError from float() would otherwise escape the Gio callback and hang the bridge.
         def side_effect(cmd: list[str], on_success: Callable[[Any], None], _on_error: Any, **_kw: Any) -> None:
-            on_success("not-a-timestamp" if "show" in cmd else "")
+            on_success("not-a-timestamp" if "log" in cmd else "")
 
         mock_run.side_effect = side_effect
         source = InstallSource("https://example.com/user/repo")
@@ -243,7 +243,7 @@ class TestDownload:
         # The repo picks this number. No date can hold it, so save_installed_state would raise
         # after the new files were already swapped in.
         def side_effect(cmd: list[str], on_success: Callable[[Any], None], _on_error: Any, **_kw: Any) -> None:
-            on_success("99999999999999" if "show" in cmd else "")
+            on_success("99999999999999" if "log" in cmd else "")
 
         mock_run.side_effect = side_effect
         source = InstallSource("https://example.com/user/repo")

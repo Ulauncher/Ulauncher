@@ -119,7 +119,8 @@ class _BareRepo:
 
     def get_commit_timestamp(self, commit_hash: str, on_success: OnSuccess, on_error: OnError) -> None:
         self._run_git(
-            ["show", "-s", "--format=%ct", commit_hash],
+            # Unlike "git show", this skips the header of an annotated tag
+            ["log", "-1", "--format=%ct", commit_hash],
             on_success,
             on_error,
             error_message=f"Failed to read commit {commit_hash}",
