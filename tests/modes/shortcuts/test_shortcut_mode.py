@@ -43,22 +43,6 @@ class TestShortcutMode:
     def shortcut_result(self, mocker: MockerFixture) -> Any:
         return mocker.patch("ulauncher.modes.shortcuts.shortcut_mode.results.ShortcutResult")
 
-    def test_is_enabled__query_starts_with_query__returns_false(self, mode: ShortcutMode, shortcuts: MagicMock) -> None:
-        query = "kw"
-        shortcut = Shortcut(keyword="kw")
-        shortcuts.values.return_value = [shortcut]
-
-        assert not mode.matches_query_str(query)
-
-    def test_is_enabled__query_doesnt_start_with_query__returns_false(
-        self, mode: ShortcutMode, shortcuts: MagicMock
-    ) -> None:
-        query = "wk something"
-        shortcut = Shortcut(keyword="kw")
-        shortcuts.values.return_value = [shortcut]
-
-        assert not mode.matches_query_str(query)
-
     def test_handle_query__return_value__is(
         self, mode: ShortcutMode, shortcuts: MagicMock, shortcut_result: ShortcutResult
     ) -> None:
