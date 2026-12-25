@@ -40,13 +40,8 @@ class TestExtensionManifest:
         manifest.validate()
 
     def test_validate__prefs_incorrect_type__exception_raised(self) -> None:
-        manifest = manifest_with(preferences={"id": {"type": "incorrect"}})
-        with pytest.raises(ext_exceptions.ManifestError):
-            manifest.validate()
-
-    def test_validate__type_kw_empty_name__exception_raised(self) -> None:
-        manifest = manifest_with(preferences={"id": {"type": "incorrect", "keyword": "kw"}})
-        with pytest.raises(ext_exceptions.ManifestError):
+        manifest = manifest_with(preferences={"id": {"type": "incorrect", "name": "Pref"}})
+        with pytest.raises(ext_exceptions.ManifestError, match="incorrect"):
             manifest.validate()
 
     def test_validate__raises_error_if_empty_default_value_for_keyword(self) -> None:
