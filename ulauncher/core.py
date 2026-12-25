@@ -139,7 +139,6 @@ class UlauncherCore:
 
     def search_triggers(self) -> list[Result]:
         self.load_triggers()
-        # Cast apps to AppResult objects. Default apps to Gio.DesktopAppInfo.get_all()
         query_str = self.query.argument
         if not query_str:
             return []
