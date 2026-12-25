@@ -154,6 +154,11 @@ class TestCalcMode:
         assert eval_expr("exp(ln(100))") == "100"
         assert eval_expr("exp(ln(1000000))") == "1000000"
 
+    def test_eval_expr_keeps_every_digit_of_large_integers(self) -> None:
+        assert eval_expr("2^100") == str(2**100)
+        assert eval_expr("123456789012345678901234567890 + 1") == "123456789012345678901234567891"
+        assert eval_expr("3^500 - 1") == str(3**500 - 1)
+
     def test_eval_expr_rejects_results_with_too_many_digits(self) -> None:
         assert eval_expr("10^1000") == "1" + "0" * 1000
         with pytest.raises(OverflowError):
