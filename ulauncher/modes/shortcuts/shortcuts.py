@@ -43,7 +43,7 @@ class Shortcut(BaseDataClass):
     cmd: str = ""
     icon: str = ""
     is_default_search: bool = False
-    run_without_argument: bool = False  # Only used in ShortcutTrigger (not Result)
+    run_without_argument: bool = False  # Runs directly from its trigger
     added: int = 0
     id: str = ""
 
