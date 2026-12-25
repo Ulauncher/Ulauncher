@@ -170,6 +170,7 @@ class TestCalcMode:
         assert eval_expr("3 ** 2") == eval_expr("3^2") == "9"
         assert eval_expr("7+") == eval_expr("7 **") == eval_expr("(7") == "7"
         assert eval_expr("sqrt(2)**2") == "2"
+        assert eval_expr("2*(+3)") == eval_expr("2*+3") == "6"
         assert eval_expr("gamma(6)") == "120"
         assert eval_expr("lgamma(3)") == eval_expr("ln(gamma(3))") == "0.693147180559945"
         # Nonsense expressions probably. I justed wanted to cover all methods

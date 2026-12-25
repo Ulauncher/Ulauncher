@@ -37,6 +37,7 @@ operators: dict[type, Callable[..., int | float | Decimal]] = {
     ast.Pow: _pow,
     ast.BitXor: op.xor,
     ast.USub: op.neg,
+    ast.UAdd: op.pos,
     ast.Mod: op.mod,
 }
 
