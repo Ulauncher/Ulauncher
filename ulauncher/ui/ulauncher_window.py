@@ -400,9 +400,6 @@ class UlauncherWindow(Gtk.ApplicationWindow):
                     logger.exception('Could not apply fallback theme "%s"', theme.name)
         self.apply_css(self)
         logger.info('Applying theme "%s"', theme.name)
-        visual = self.get_screen().get_rgba_visual()
-        if visual:
-            self.set_visual(visual)
 
     def get_layout_size(self) -> Gdk.Rectangle | None:
         """The monitor size to lay the window out for"""
