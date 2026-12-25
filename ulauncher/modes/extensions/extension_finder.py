@@ -22,7 +22,7 @@ def is_manageable(ext_path: str, user_ext_path: str = paths.USER_EXTENSIONS) -> 
     Tells the directory is user-provided extension.
     """
     ext_path = os.path.realpath(ext_path)
-    return os.path.dirname(ext_path) == user_ext_path and is_extension(ext_path)
+    return os.path.dirname(ext_path) == os.path.realpath(user_ext_path) and is_extension(ext_path)
 
 
 def locate(ext_id: str) -> str | None:
