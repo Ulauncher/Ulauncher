@@ -512,11 +512,7 @@ class PreferencesView(BaseView):
         self.settings.save({"raise_if_started": switch.get_active()})
 
     def _on_width_changed(self, spin: Gtk.SpinButton) -> None:
-        min_width = 540
-        max_width = 2000
-        width = spin.get_value_as_int()
-        if min_width <= width <= max_width:
-            self.settings.save({"base_width": width})
+        self.settings.save({"base_width": spin.get_value_as_int()})
 
     def _on_recent_apps_changed(self, spin: Gtk.SpinButton) -> None:
         count = spin.get_value_as_int()
