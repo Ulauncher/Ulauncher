@@ -5,10 +5,8 @@ import os
 import re
 import signal
 import socket
-from collections import deque
 from time import time
 from typing import Callable, cast
-from weakref import WeakSet
 
 from ulauncher.gi import Gio, GLib
 from ulauncher.internals import ipc, log_wire
@@ -24,9 +22,6 @@ MessageHandlerCallback = Callable[[ipc.ExtensionMessage], None]
 logger = logging.getLogger(__name__)
 
 
-aborted_subprocesses: WeakSet[Gio.Subprocess] = WeakSet()
-
-
 class ExtensionRuntime:
     _ext_id: str
     _subprocess: Gio.Subprocess
@@ -34,7 +29,8 @@ class ExtensionRuntime:
     _msg_controller: SocketMsgController
     _parent_socket: socket.socket | None = None
     _output_streams: dict[str, Gio.DataInputStream]
-    _recent_errors: deque[str]
+    _stopped: bool = False
+    _last_error: str = ""
     _exit_handler: ExitHandlerCallback | None
     _message_handler: MessageHandlerCallback | None
 
@@ -49,7 +45,6 @@ class ExtensionRuntime:
         self._ext_id = ext_id
         self._exit_handler = exit_handler
         self._message_handler = message_handler
-        self._recent_errors = deque(maxlen=1)
         self._start_time = time()
 
         extension_env: dict[str, str] = env.copy() if env else {}
@@ -107,7 +102,7 @@ class ExtensionRuntime:
         """
         Terminates extension
         """
-        aborted_subprocesses.add(self._subprocess)
+        self._stopped = True
 
         if not self._subprocess.get_identifier():
             logger.info("Cannot stop '%s'. It has already been terminated, or was never started", self._ext_id)
@@ -158,14 +153,14 @@ class ExtensionRuntime:
             return
 
         # Only None ends the stream. A blank line reads as "" and must keep the loop going, but
-        # isn't emitted - _recent_errors holds one line, which a blank would evict.
+        # isn't emitted, and must not replace the last error.
         if output is None:
             return
 
         if output:
             message = self.emit_output(output, stream_name)
             if message and stream_name == "stderr":
-                self._recent_errors.append(message)
+                self._last_error = message
         self.read_output_line(stream_name)
 
     def emit_output(self, output: str, stream_name: str) -> str:
@@ -185,14 +180,14 @@ class ExtensionRuntime:
     def handle_exit(self, _subprocess: Gio.Subprocess, _result: Gio.AsyncResult) -> None:
         self._msg_controller.close()
 
-        if self._subprocess in aborted_subprocesses:
+        if self._stopped:
             if self._exit_handler:
                 self._exit_handler("Stopped", "Extension was stopped by the user")
             logger.info('Extension "%s" was stopped by the user', self._ext_id)
 
         elif self._exit_handler:
             uptime_seconds = time() - self._start_time
-            error_msg = "\n".join(self._recent_errors)
+            error_msg = self._last_error
             if "ModuleNotFoundError" in error_msg:
                 match = re.search(r"No module named '([^']+)'", error_msg)
                 package_name = match.group(1).split(".")[0] if match else ""

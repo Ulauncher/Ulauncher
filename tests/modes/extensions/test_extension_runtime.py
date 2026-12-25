@@ -8,7 +8,7 @@ from _pytest.logging import LogCaptureFixture
 from pytest_mock import MockerFixture
 
 from ulauncher.internals import log_wire
-from ulauncher.modes.extensions.extension_runtime import ExtensionRuntime, aborted_subprocesses
+from ulauncher.modes.extensions.extension_runtime import ExtensionRuntime
 
 
 class TestExtensionRuntime:
@@ -57,10 +57,10 @@ class TestExtensionRuntime:
         for stream in runtime._output_streams.values():
             stream.read_line_async.assert_called_once()
 
-    def test_handle_output__stderr__records_recent_errors(self) -> None:
+    def test_handle_output__stderr__records_last_error(self) -> None:
         test_output1 = "Test Output 1"
         test_output2 = "Test Output 2"
-        extid = "mock.test_handle_output__stderr__records_recent_errors"
+        extid = "mock.test_handle_output__stderr__records_last_error"
         mock_read_line_finish_utf8 = Mock()
 
         runtime: Any = ExtensionRuntime(extid, ["mock/path/to/ext"])
@@ -70,15 +70,15 @@ class TestExtensionRuntime:
 
         mock_read_line_finish_utf8.return_value = (test_output1, len(test_output1))
         runtime.handle_output(stream, Mock(), "stderr")
-        # Confirm the output is stored in recent_errors and read_line_async is called for the next
+        # Confirm the output is stored and read_line_async is called for the next
         # line.
-        assert runtime._recent_errors[0] == test_output1
+        assert runtime._last_error == test_output1
         assert stream.read_line_async.call_count == reads_after_launch + 1
 
         mock_read_line_finish_utf8.return_value = (test_output2, len(test_output2))
         runtime.handle_output(stream, Mock(), "stderr")
         # The latest line should replace the previous line
-        assert runtime._recent_errors[0] == test_output2
+        assert runtime._last_error == test_output2
         assert stream.read_line_async.call_count == reads_after_launch + 2
 
     def test_read_stdout_line__is_not_treated_as_an_error(self) -> None:
@@ -90,7 +90,7 @@ class TestExtensionRuntime:
 
         runtime.handle_output(stream, Mock(), "stdout")
 
-        assert not runtime._recent_errors
+        assert not runtime._last_error
 
     def test_emit_output__wire_encoded__restores_the_extensions_record(self, caplog: LogCaptureFixture) -> None:
         extid = "mock.test_emit_output"
@@ -130,12 +130,12 @@ class TestExtensionRuntime:
 
         assert caplog.records[-1].name == f"{extid}.sub"
 
-    def test_handle_exit__signaled(self) -> None:
+    def test_handle_exit__signaled(self, mock_timer: MagicMock) -> None:  # noqa: ARG002
         extid = "mock.test_handle_exit__signaled"
         exit_handler = Mock()
 
         runtime = ExtensionRuntime(extid, ["mock/path/to/ext"], None, exit_handler)
-        aborted_subprocesses.add(runtime._subprocess)
+        runtime.stop()
 
         runtime.handle_exit(runtime._subprocess, Mock())
         exit_handler.assert_called_once_with("Stopped", "Extension was stopped by the user")
@@ -185,7 +185,7 @@ class TestExtensionRuntime:
         exit_handler = Mock()
         time.return_value = 0.0
         runtime: Any = ExtensionRuntime("mock.test_exit_module", ["mock/path/to/ext"], None, exit_handler)
-        runtime._recent_errors.append(stderr)
+        runtime._last_error = stderr
         time.return_value = 100.0
 
         runtime.handle_exit(runtime._subprocess, Mock())
@@ -205,13 +205,15 @@ class TestExtensionRuntime:
         runtime._msg_controller.close.assert_called_once()
         mock_timer.assert_called_once_with(0.5, runtime._kill)
 
-    def test_stop__already_reaped__records_abort(self) -> None:
-        runtime: Any = ExtensionRuntime("mock.test_stop_reaped", ["mock/path/to/ext"])
+    def test_stop__already_reaped__reports_stopped(self) -> None:
+        exit_handler = Mock()
+        runtime: Any = ExtensionRuntime("mock.test_stop_reaped", ["mock/path/to/ext"], None, exit_handler)
         runtime._subprocess.get_identifier.return_value = None
 
         runtime.stop()
+        runtime.handle_exit(runtime._subprocess, Mock())
 
-        assert runtime._subprocess in aborted_subprocesses
+        exit_handler.assert_called_once_with("Stopped", "Extension was stopped by the user")
 
     def test_kill__sends_sigkill(self) -> None:
         """Test that _kill() sends SIGKILL if the process is still running."""
