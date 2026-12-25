@@ -88,6 +88,7 @@ def v5_to_v6() -> None:
     """Migrate v5 and pre-release v6 config files to v6"""
     # Migrate extension state to individual files
     from configparser import ConfigParser
+    from configparser import Error as ConfigParserError
     from functools import partial
     from types import ModuleType
 
@@ -150,7 +151,7 @@ def v5_to_v6() -> None:
                 if autostart_config["Desktop Entry"]["X-GNOME-Autostart-enabled"] == "true":
                     systemd_unit.toggle(True)
             _logger.info("Applied autostart settings to systemd")
-        except (OSError, KeyError) as e:
+        except (OSError, KeyError, ValueError, ConfigParserError) as e:
             _logger.warning("Couldn't migrate autostart: %s", e)
 
 
