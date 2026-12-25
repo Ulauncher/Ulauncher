@@ -2,8 +2,8 @@ name: Startup perf
 
 # Informational: runs `make perf-compare` against the PR's base branch and posts a comment
 # if 3 consecutive runs all show |delta| >= 5%. Never fails the build -- per-sample variance
-# on this benchmark is large, so a single noisy run shouldn't gate a merge. The marker
-# (`<!-- startup-perf-comment -->`) lets the workflow update or clear the comment on later
+# on this benchmark is large, so a single noisy run shouldn't gate a merge. The markers
+# (`<!-- startup-perf-* -->`) let the workflow update or clear the comment on later
 # pushes instead of stacking duplicates.
 
 on:
