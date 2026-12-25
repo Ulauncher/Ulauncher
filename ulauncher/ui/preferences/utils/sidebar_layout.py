@@ -20,6 +20,18 @@ class SidebarItem:
     status: str | None = None  # Shown as a badge
 
 
+class SidebarItemRow(Gtk.ListBoxRow):
+    def __init__(self, item: SidebarItem) -> None:
+        super().__init__()
+        self.item = item
+
+
+class FooterActionRow(Gtk.ListBoxRow):
+    def __init__(self, callback: Callable[[Gtk.Widget], None]) -> None:
+        super().__init__()
+        self.callback = callback
+
+
 class SidebarLayout(Gtk.Box):
     """Reusable layout with left sidebar navigation and right content area."""
 
@@ -55,7 +67,7 @@ class SidebarLayout(Gtk.Box):
         self.sidebar.pack_start(divider, False, False, 0)
         self.sidebar.pack_start(self._create_footer_actions(footer_actions), False, False, 0)
 
-        self._rows_by_id: dict[str, Gtk.ListBoxRow] = {}
+        self._rows_by_id: dict[str, SidebarItemRow] = {}
         self._empty_placeholder_builder: Callable[[], Gtk.Widget] | None = None
 
         self.pack_start(self.sidebar, False, False, 0)
@@ -118,18 +130,16 @@ class SidebarLayout(Gtk.Box):
         footer_listbox.set_margin_bottom(6)
 
         for label, icon_name, callback in actions:
-            row = self._create_action_row(label, icon_name)
-            row.callback = callback  # type: ignore[attr-defined]
-            footer_listbox.add(row)
+            footer_listbox.add(self._create_action_row(label, icon_name, callback))
 
         footer_listbox.connect("row-activated", self._on_footer_action_activated)
         footer_listbox.show_all()
 
         return footer_listbox
 
-    def _create_action_row(self, label: str, icon_name: str) -> Gtk.ListBoxRow:
+    def _create_action_row(self, label: str, icon_name: str, callback: Callable[[Gtk.Widget], None]) -> FooterActionRow:
         """Create a single footer action row."""
-        row = Gtk.ListBoxRow()
+        row = FooterActionRow(callback)
         row.set_selectable(False)
         row.set_can_focus(True)
         row.set_activatable(True)
@@ -158,11 +168,11 @@ class SidebarLayout(Gtk.Box):
 
     def _on_footer_action_activated(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         """Handle footer action activation."""
-        row.callback(row)  # type: ignore[attr-defined]
+        if isinstance(row, FooterActionRow):
+            row.callback(row)
 
-    def _create_sidebar_item_row(self, item: SidebarItem) -> Gtk.ListBoxRow:
-        row = Gtk.ListBoxRow()
-        row.sidebar_item = item  # type: ignore[attr-defined]
+    def _create_sidebar_item_row(self, item: SidebarItem) -> SidebarItemRow:
+        row = SidebarItemRow(item)
         content = self._build_sidebar_item_content(item)
         row.add(content)
         return row
@@ -218,11 +228,8 @@ class SidebarLayout(Gtk.Box):
         return row
 
     def _on_sidebar_item_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
-        if not row or not hasattr(row, "sidebar_item"):
-            return
-
-        item: SidebarItem = row.sidebar_item  # type: ignore[attr-defined]
-        item.on_activate(item)
+        if isinstance(row, SidebarItemRow):
+            row.item.on_activate(row.item)
 
     def clear_content(self) -> None:
         """Clear the content view."""
