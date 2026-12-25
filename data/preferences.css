@@ -104,22 +104,18 @@
 
 .status-badge.off {
   background-color: rgba(160, 160, 160, 0.75);
-  border-color: rgba(108, 117, 125, 0.2);
 }
 
 .status-badge.error {
   background-color: rgba(210, 160, 45, 0.75);
-  border-color: rgba(255, 193, 7, 0.2);
 }
 
 .status-badge.stopped {
   background-color: rgba(210, 160, 45, 0.75);
-  border-color: rgba(255, 193, 7, 0.2);
 }
 
 .status-badge.preview {
   background-color: #0dcaf0;
-  border-color: rgba(13, 202, 240, 0.2);
 }
 
 .ext-installation-instructions {
