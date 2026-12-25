@@ -81,13 +81,19 @@ class TestFileBrowserMode:
         assert mode.list_files("path") == ["a", "B", "c", "D"]
         assert mode.list_files("path", sort_by_atime=True) == ["B", "D", "c", "a"]
 
-    def test_filter_dot_files(self, mode: FileBrowserMode) -> None:
-        assert mode.filter_dot_files(["a", ".b", "c", ".d"]) == ["a", "c"]
-
     def test_handle_query__path_from_q_exists__dir_listing_rendered(self) -> None:
         query = Query(None, "/tmp/")
         flattened_results = [str(r.path) for r in get_results(FileBrowserMode(), query)]
         assert flattened_results == ["/tmp/B", "/tmp/D", "/tmp/c", "/tmp/a"]
+
+    @pytest.mark.parametrize(
+        ("query_arg", "names"), [("/tmp/", ["b"]), ("/tmp/b", ["b"]), ("/tmp/.", [".b"]), ("/tmp/.b", [".b"])]
+    )
+    def test_handle_query__leading_dot__decides_if_only_hidden_files_match(
+        self, mode: FileBrowserMode, scandir: MagicMock, query_arg: str, names: list[str]
+    ) -> None:
+        scandir.return_value = [MockDirEntry(".b", 1), MockDirEntry("b", 2)]
+        assert [r.name for r in get_results(mode, Query(None, query_arg))] == names
 
     def test_handle_query__existing_file_path__returns_file(self, mode: FileBrowserMode, tmp_path: Path) -> None:
         # Not __file__: the fixture path lives under $HOME, which handle_query rewrites to ~

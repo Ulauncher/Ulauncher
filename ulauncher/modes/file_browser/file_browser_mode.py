@@ -57,8 +57,8 @@ class FileBrowserMode(Mode):
         )
         return [p.name for p in paths]
 
-    def filter_dot_files(self, file_list: list[str]) -> list[str]:
-        return [f for f in file_list if not f.startswith(".")]
+    def filter_by_hidden(self, file_list: list[str], hidden: bool) -> list[str]:
+        return [f for f in file_list if f.startswith(".") == hidden]
 
     def handle_query(self, query: Query, callback: Callable[[effects.EffectMessage], None]) -> None:
         results: list[Result] = []
@@ -87,16 +87,13 @@ class FileBrowserMode(Mode):
                         results.append(FileResult(str(path)))
                     else:
                         file_names = self.list_files(str(path), sort_by_atime=True)
-                        for name in self.filter_dot_files(file_names)[: self.LIMIT]:
-                            file_path = join(closest_parent, name)
-                            results.append(FileResult(file_path))
+                        # Path drops a trailing "." since it means the same directory
+                        file_names = self.filter_by_hidden(file_names, hidden=raw_path_str.endswith("/."))
+                        results.extend(FileResult(join(closest_parent, name)) for name in file_names[: self.LIMIT])
 
                 else:
-                    file_names = self.list_files(closest_parent)
                     path_str = remainder
-
-                    if not path_str.startswith("."):
-                        file_names = self.filter_dot_files(file_names)
+                    file_names = self.filter_by_hidden(self.list_files(closest_parent), hidden=path_str.startswith("."))
 
                     from ulauncher.utils.fuzzy_search import get_score
 
