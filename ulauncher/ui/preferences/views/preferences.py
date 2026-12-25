@@ -97,10 +97,7 @@ class PreferencesView(BaseView):
         self.pack_start(scrolled, True, True, 0)
 
         # Create main container - centers on wide screens, fills on narrow screens
-        prefs_view = styled(
-            Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=30, spacing=24),
-            "preferences-content",
-        )
+        prefs_view = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=30, spacing=24)
         prefs_view.set_halign(Gtk.Align.CENTER)
         prefs_view.set_valign(Gtk.Align.START)
         prefs_view.set_size_request(600, -1)  # min-width of 600px

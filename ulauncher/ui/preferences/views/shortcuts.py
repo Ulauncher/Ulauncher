@@ -52,7 +52,7 @@ class ShortcutsView(views.BaseView):
 
     def _create_form_container(self) -> Gtk.Box:
         """Create the main form container"""
-        return styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=15, margin=20), "edit-form")
+        return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=15, margin=20)
 
     def _create_icon_button_row(self, shortcut: Shortcut) -> Gtk.Box:
         """Create the top row with icon on left and action buttons on right"""
