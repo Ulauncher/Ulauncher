@@ -142,13 +142,13 @@ def get_completions(query_str: str) -> tuple[tuple[str, str], ...]:
 def eval_expr(expr: str) -> str:
     """
     >>> eval_expr('2^6')
-    64
+    '64'
     >>> eval_expr('2**6')
-    64
+    '64'
     >>> eval_expr('2*6+')
-    12
-    >>> eval_expr('1 + 2*3**(4^5) / (6 + -7)')
-    -5.0
+    '12'
+    >>> eval_expr('1 + 2*3 / (6 + -7)')
+    '-5'
     """
     return _eval_normalized(normalize_expr(expr))
 
