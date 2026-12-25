@@ -476,7 +476,7 @@ class PreferencesView(BaseView):
             switch.set_active(not is_enabled)
             return
         self._tray_switch.set_sensitive(is_enabled)
-        events.emit("app:toggle_hold", is_enabled)
+        events.emit("app:set_persistent", is_enabled)
 
     def _on_hotkey_clicked(self, _: Gtk.Button) -> None:
         HotkeyController.show_dialog()
@@ -547,7 +547,7 @@ class PreferencesView(BaseView):
         is_enabled = switch.get_active()
         self.settings.save({"keep_alive": is_enabled})
         self._tray_switch.set_sensitive(is_enabled)
-        events.emit("app:toggle_hold", is_enabled)
+        events.emit("app:set_persistent", is_enabled)
 
     def _on_jump_keys_changed(self, entry: Gtk.Entry) -> None:
         self.settings.save({"jump_keys": entry.get_text()})

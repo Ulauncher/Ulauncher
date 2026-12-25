@@ -36,7 +36,7 @@ class UlauncherApp(Gtk.Application):
     # One-shot: set to True to make the next activation a no-op.
     skip_next_activate: bool = False
     # Whether the app should keep running with no windows open. Set in setup() from the
-    # systemd unit state (or keep_alive fallback) and kept in sync by toggle_hold().
+    # systemd unit state (or keep_alive fallback) and kept in sync by set_persistent().
     _persistent: bool = False
     # Effective display backend at startup, so needs_restart() can detect a change.
     _startup_display_backend: str | None = None
@@ -141,13 +141,9 @@ class UlauncherApp(Gtk.Application):
         settings = Settings.load()
         self._startup_display_backend = preferred_backend(settings.display_backend, self._external_backend)
         self.core = UlauncherCore()
-        # Always hold on app start (conditionally release after closing window)
         self.hold()
         self._persistent = settings.is_persistent()
         if self._persistent:
-            # Sync additional hold with user settings
-            self.hold()
-
             # Warm the modes so extension handlers register and enabled extensions start.
             # Skip if a window exists - it needs to control when this runs for startup performance reasons.
             def _warm_triggers() -> None:
@@ -354,11 +350,9 @@ class UlauncherApp(Gtk.Application):
         self._tray_icon.switch(enable and self._persistent)
 
     @events.on
-    def toggle_hold(self, value: bool) -> None:
-        # Idempotent: gio's release() logs a critical warning on underflow.
+    def set_persistent(self, value: bool) -> None:
         if value != self._persistent:
             self._persistent = value
-            self.hold() if value else self.release()
             self.toggle_tray_icon(Settings.load().show_tray_icon)
             # Persistence decides whether a pending backend change is still applied by a restart
             if preferences := self.windows.get("preferences"):
