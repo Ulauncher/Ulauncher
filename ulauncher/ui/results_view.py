@@ -100,7 +100,7 @@ class ResultsView(Gtk.ScrolledWindow):
         self._unbuilt = []
         self.get_vadjustment().set_value(0)
 
-        result_list = update["results"][: self._limit()]
+        result_list = update["results"][: self._settings.get_max_results()]
         had_wrapped_results = self._has_wrapped_results
         # stock sizing works for single-line results; only wrapped ones need _fit_results_height
         self._has_wrapped_results = any(result.wrap for result in result_list)
@@ -135,7 +135,7 @@ class ResultsView(Gtk.ScrolledWindow):
 
     def _append_results(self, update: ResultsUpdate) -> None:
         self._build_remaining_rows()
-        new_results = update["results"][: max(0, self._limit() - len(self._widgets))]
+        new_results = update["results"][: max(0, self._settings.get_max_results() - len(self._widgets))]
         if not new_results:
             return
         if any(result.wrap for result in new_results):
@@ -221,9 +221,6 @@ class ResultsView(Gtk.ScrolledWindow):
         if len(self._widgets) > self._index:
             return self._widgets[self._index]
         return None
-
-    def _limit(self) -> int:
-        return len(self._settings.get_jump_keys()) or 25
 
     def _index_for_name(self, name: str | None) -> int:
         """Index of the first searchable result with this name, or 0 if none matches."""

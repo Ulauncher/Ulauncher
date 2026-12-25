@@ -15,6 +15,7 @@ from ulauncher.modes.extensions.extension_record import (
 from ulauncher.modes.mode import Mode
 from ulauncher.utils import scheduling
 from ulauncher.utils.eventbus import EventBus
+from ulauncher.utils.settings import Settings
 from ulauncher.utils.socket_msg_controller import summarize_ipc_args
 
 if TYPE_CHECKING:
@@ -295,7 +296,10 @@ class ExtensionMode(Mode):
 
         raw_results = effect_msg.get("results")
         rendered: list[Result] = []
+        max_results = Settings.load().get_max_results()
         for index, result_dict in enumerate(raw_results):
+            if len(rendered) == max_results:
+                break  # The rest would not be shown
             if not isinstance(result_dict, dict):
                 logger.warning("Skipping malformed result from extension %s at index %s", ext.id, index)
                 continue

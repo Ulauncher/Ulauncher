@@ -11,6 +11,7 @@ from ulauncher.internals.query import Query
 from ulauncher.internals.result import Result
 from ulauncher.internals.results_update import ResultsUpdate, results_update
 from ulauncher.ui.results_view import ResultsView
+from ulauncher.utils.settings import Settings
 
 
 def _named_widget(name: str, *, searchable: bool = True) -> MagicMock:
@@ -193,10 +194,7 @@ class TestResultsViewStreaming:
 
     @pytest.fixture
     def view(self) -> ResultsView:
-        settings = MagicMock()
-        no_jump_keys: list[str] = []
-        settings.get_jump_keys.return_value = no_jump_keys
-        return ResultsView(settings, lambda *_: None, lambda *_: None)
+        return ResultsView(Settings(jump_keys=""), lambda *_: None, lambda *_: None)
 
     @staticmethod
     def _update(

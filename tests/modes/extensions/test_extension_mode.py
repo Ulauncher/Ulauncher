@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, call
 
 from pytest_mock import MockerFixture
@@ -10,6 +10,7 @@ from ulauncher.internals import effects
 from ulauncher.internals.query import Query
 from ulauncher.internals.result import Result
 from ulauncher.modes.extensions.extension_record import ExtensionRecord
+from ulauncher.utils.settings import Settings
 
 if TYPE_CHECKING:
     from ulauncher.modes.extensions.extension_mode import ExtensionMode
@@ -160,3 +161,16 @@ def test_handle_response__streamed_batches_keep_callback_until_final() -> None:
     assert mode._pending_callback is None, "the final batch clears the callback"
 
     assert callback.call_args_list == [call(non_final), call(final)]
+
+
+def test_rehydrate_results__stops_at_the_number_of_shown_results(mocker: MockerFixture) -> None:
+    from ulauncher.modes.extensions import extension_mode
+
+    mocker.patch.object(extension_mode.Settings, "load", return_value=Settings(jump_keys="abc"))
+    mode, _service = _make_mode()
+    raw_results: list[Any] = ["malformed", *({"name": str(i)} for i in range(10))]
+
+    effect = mode._rehydrate_results(MagicMock(), effects.render_results(raw_results))
+
+    assert effect["type"] == effects.EffectType.RENDER_RESULTS
+    assert [result.name for result in effect["results"]] == ["0", "1", "2"]

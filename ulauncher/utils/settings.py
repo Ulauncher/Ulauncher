@@ -82,6 +82,10 @@ class Settings(JsonConf):
         # convert to list and filter out duplicates
         return list(dict.fromkeys(list(self.jump_keys)))
 
+    def get_max_results(self) -> int:
+        """The number of results to show, which is as many as there are jump keys for"""
+        return len(self.get_jump_keys()) or 25
+
     def is_persistent(self) -> bool:
         """Whether the app should be kept alive after the window is closed.
 
