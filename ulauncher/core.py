@@ -22,6 +22,8 @@ _events = EventBus()
 logger = logging.getLogger(__name__)
 
 PLACEHOLDER_DELAY = 0.3  # delay in sec before Loading... is rendered
+MAX_SEARCH_RESULTS = 50
+MIN_SEARCH_SCORE = 50
 
 ResultsCallback = Callable[[ResultsUpdate], None]
 
@@ -135,7 +137,7 @@ class UlauncherCore:
 
         self.handle_change(callback)
 
-    def search_triggers(self, min_score: int = 50, limit: int = 50) -> list[Result]:
+    def search_triggers(self) -> list[Result]:
         self.load_triggers()
         # Cast apps to AppResult objects. Default apps to Gio.DesktopAppInfo.get_all()
         query_str = self.query.argument
@@ -146,7 +148,7 @@ class UlauncherCore:
             (item, item.search_score(query_str)) for item in itertools.chain.from_iterable(self._trigger_cache.values())
         ]
         scored.sort(key=lambda pair: pair[1], reverse=True)
-        return [item for item, score in scored[:limit] if score > min_score]
+        return [item for item, score in scored[:MAX_SEARCH_RESULTS] if score > MIN_SEARCH_SCORE]
 
     def get_home_results(self) -> Iterable[Result]:
         if limit := Settings.load().max_recent_apps:
