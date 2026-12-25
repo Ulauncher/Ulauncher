@@ -122,8 +122,9 @@ class ExtensionRuntime:
 
     def read_output_line(self, stream_name: str) -> None:
         stream = self._output_streams[stream_name]
+        # Lower priority than input and drawing, so that an extension that never stops printing can't freeze the app
         stream.read_line_async(
-            GLib.PRIORITY_DEFAULT, None, lambda source, result: self.handle_output(source, result, stream_name)
+            GLib.PRIORITY_DEFAULT_IDLE, None, lambda source, result: self.handle_output(source, result, stream_name)
         )
 
     def send_message(self, message: ipc.Event, request_id: int | None = None) -> None:
