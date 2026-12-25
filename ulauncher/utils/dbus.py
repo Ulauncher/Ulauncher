@@ -14,11 +14,8 @@ logger = logging.getLogger(__name__)
 def dbus_query_freedesktop(
     bus: Gio.DBusConnection,
     method_name: str,
-    parameters: GLib.Variant | None = None,
-    response_type: GLib.VariantType | None = None,
-    flags: Gio.DBusCallFlags | None = None,
-    timeout_msec: int | None = None,
-    cancellable: Gio.Cancellable | None = None,
+    parameters: GLib.Variant,
+    response_type: GLib.VariantType,
 ) -> GLib.Variant:
     """Helper function to query the standard D-Bus interface org.freedesktop.DBus."""
     return bus.call_sync(
@@ -28,9 +25,9 @@ def dbus_query_freedesktop(
         method_name=method_name,
         parameters=parameters,
         reply_type=response_type,
-        flags=flags or Gio.DBusCallFlags.NONE,
-        timeout_msec=timeout_msec or -1,
-        cancellable=cancellable,
+        flags=Gio.DBusCallFlags.NONE,
+        timeout_msec=-1,
+        cancellable=None,
     )
 
 
