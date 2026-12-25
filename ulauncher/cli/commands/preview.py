@@ -55,11 +55,8 @@ def _validate_manifest(path: Path) -> bool:
         manifest = ExtensionManifest.load(str(path))
         manifest.validate()
         manifest.check_compatibility(verbose=True)
-    except (ext_exceptions.ManifestError, ext_exceptions.CompatibilityError):
-        logger.exception("Error: Extension validation failed")
-        return False
     except ext_exceptions.ExtensionError:
-        logger.exception("Error: Extension validation failed with unexpected error")
+        logger.exception("Error: Extension validation failed")
         return False
     return True
 
