@@ -431,19 +431,20 @@ class ExtensionsView(BaseView):
                 label = styled(Gtk.Label(label=pref_name, halign=Gtk.Align.START), "body")
                 pref_box.pack_start(label, False, False, 0)
 
-                if descr := pref.description:
-                    desc_label = styled(
-                        Gtk.Label(
-                            label=ext_utils.autofmt_pango_code_block(descr),
-                            halign=Gtk.Align.START,
-                            wrap=True,
-                            use_markup=True,
-                        ),
-                        "caption",
-                        "dim-label",
-                    )
-                    pref_box.pack_start(desc_label, False, False, 0)
+            if descr := pref.description:
+                desc_label = styled(
+                    Gtk.Label(
+                        label=ext_utils.autofmt_pango_code_block(descr),
+                        halign=Gtk.Align.START,
+                        wrap=True,
+                        use_markup=True,
+                    ),
+                    "caption",
+                    "dim-label",
+                )
+                pref_box.pack_start(desc_label, False, False, 0)
 
+            if pref_type != "checkbox":
                 widget = self._create_preference_widget(pref_id, pref, pref_type)
                 if widget:
                     pref_box.pack_start(widget, False, False, 0)
