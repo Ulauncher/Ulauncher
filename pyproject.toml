@@ -61,9 +61,6 @@ extend-ignore-re = [
   "gir1.2",
 ]
 
-[tool.typos.files]
-extend-exclude = ["preferences-src/static"]
-
 [tool.ruff]
 line-length = 120
 target-version = "py38"

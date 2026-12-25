@@ -118,14 +118,12 @@ run-container:
 	if [ -z "${CONTAINER_CMD}" ]; then
 		IT_FLAGS="-it"
 	fi
-	# port 3002 is used for developing Preferences UI
 	exec ${DOCKER_BIN} run \
 		--rm \
 		$$IT_FLAGS \
 		-v "${PWD}:/src/ulauncher$$VOL_SUFFIX" \
 		-v "${PWD}/.container-env/.venv:/src/ulauncher/.venv$$VOL_SUFFIX" \
 		-v "${PWD}/.container-env/.bash_history:$$HISTFILE_CONTAINER_PATH$$VOL_SUFFIX" \
-		-p 3002:3002 \
 		--name ulauncher \
 		"docker.io/${DOCKER_IMAGE}" \
 		sh -c "$$SHELL_CMD";
@@ -259,22 +257,18 @@ format: venv
 
 #=Build Commands
 
-.PHONY: prefs docker sdist manpage set-version release deb nix-run nix-build-dev nix-build
+.PHONY: docker sdist manpage set-version release deb nix-run nix-build-dev nix-build
 
 # Build the docker image (only needed if you make changes to it)
 docker:
 	docker build -t "${DOCKER_IMAGE}" .
 
-# Build the preferences web app
-prefs:
-	@echo "make prefs is no longer needed"
-
 # Build a source tarball
 sdist: manpage
 	@set -euo pipefail
 	# See https://github.com/Ulauncher/Ulauncher/pull/1337 for why we're not using setuptools
-	# copy gitignore to .tarignore, remove data/preferences and add others to ignore instead
-	cat .gitignore | grep -v data/preferences | grep -v ulauncher.1.gz | cat <(echo -en "scripts\ntests\ndebian\ndocs\n.github\nconftest.py\nDockerfile\nCO*.md\n.*ignore\nmakefile\nnix\n.editorconfig\nrequirements.txt\n*.nix\nflake.lock\n") - > .tarignore
+	# copy gitignore to .tarignore, remove ulauncher.1.gz and add others to ignore instead
+	cat .gitignore | grep -v ulauncher.1.gz | cat <(echo -en "scripts\ntests\ndebian\ndocs\n.github\nconftest.py\nDockerfile\nCO*.md\n.*ignore\nmakefile\nnix\n.editorconfig\nrequirements.txt\n*.nix\nflake.lock\n") - > .tarignore
 	mkdir -p dist
 	# create archive with .tarignore
 	tar --transform 's|^\.|ulauncher|' --exclude-vcs --exclude-ignore-recursive=.tarignore -zcf dist/ulauncher-${VERSION}.tar.gz .
