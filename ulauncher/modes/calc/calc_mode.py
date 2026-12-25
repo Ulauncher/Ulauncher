@@ -6,7 +6,7 @@ import logging
 import math
 import operator as op
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DefaultContext, InvalidOperation, localcontext
 from typing import Callable
 
 from ulauncher.internals import effects
@@ -155,20 +155,22 @@ def eval_expr(expr: str) -> str:
 
 @lru_cache(maxsize=1000)
 def _eval_normalized(expr: str) -> str:
-    tree = ast.parse(expr, mode="eval").body
-    result = Decimal(_eval(tree))
-    # Check the exponent before int() has to materialize every digit, which takes seconds
-    if result.adjusted() > _max_result_exponent:
-        msg = f"Result has too many digits to display: 1e{result.adjusted()}"
-        raise OverflowError(msg)
-    # Too few significant digits left for 15 decimals, but then there are no noise digits to cut
-    with contextlib.suppress(InvalidOperation):
-        result = result.quantize(Decimal("1e-15"))
-    # Must follow the rounding, which is what makes 99.99999999999999999999999996 integral
-    int_result = int(result)
-    if result == int_result:
-        return str(int_result)
-    return str(result.normalize())  # normalize strips trailing zeros from decimal
+    with localcontext() as ctx:
+        ctx.prec = _max_result_exponent + 16
+        tree = ast.parse(expr, mode="eval").body
+        result = Decimal(_eval(tree))
+        # Check the exponent before int() has to materialize every digit, which takes seconds
+        if result.adjusted() > _max_result_exponent:
+            msg = f"Result has too many digits to display: 1e{result.adjusted()}"
+            raise OverflowError(msg)
+        # Too few significant digits left for 15 decimals, but then there are no noise digits to cut
+        with contextlib.suppress(InvalidOperation):
+            result = result.quantize(Decimal("1e-15"))
+        # Must follow the rounding, which is what makes 99.99999999999999999999999996 integral
+        int_result = int(result)
+        if result == int_result:
+            return str(int_result)
+        return str(result.normalize())  # normalize strips trailing zeros from decimal
 
 
 def _is_math_operand(node: ast.expr) -> bool:
@@ -226,7 +228,9 @@ def _eval(node: ast.expr) -> int | float | Decimal:
     if isinstance(node, ast.Name) and node.id in constants:  # <name>
         return constants[node.id]
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in functions:  # <func>(<args>)
-        return Decimal(functions[node.func.id](_eval(node.args[0])))
+        arg = _eval(node.args[0])
+        with localcontext(DefaultContext):
+            return Decimal(functions[node.func.id](arg))
 
     raise TypeError(node)
 
