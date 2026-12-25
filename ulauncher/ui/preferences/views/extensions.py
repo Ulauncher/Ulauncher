@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from gi.repository import GLib, Gtk, Pango
 
@@ -37,6 +37,7 @@ class ExtensionsView(BaseView):
     keyword_inputs: dict[str, Gtk.Entry]
     pref_widgets: dict[str, Gtk.CheckButton | Gtk.SpinButton | Gtk.Entry | Gtk.ComboBoxText | TextArea]
     save_button: Gtk.Button | None = None
+    _pending_options: list[Callable[[], None]]
 
     def __init__(self) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, hexpand=True, halign=Gtk.Align.FILL)
@@ -412,6 +413,7 @@ class ExtensionsView(BaseView):
 
         # Reset widgets for this extension
         self.pref_widgets = {}
+        self._pending_options = []
 
         for pref_id, pref in ext.preferences.items():
             pref_box = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5), "ext-pref-box")
@@ -447,7 +449,15 @@ class ExtensionsView(BaseView):
 
             container.pack_start(pref_box, False, False, 0)
 
+        scheduling.run_when_idle(self._add_pending_options, self._pending_options)
         return container
+
+    def _add_pending_options(self, pending: list[Callable[[], None]]) -> None:
+        """Fill one select at a time, so that input and drawing are handled in between"""
+        # The list is replaced when another extension is selected
+        if pending and pending is self._pending_options:
+            pending.pop(0)()
+            scheduling.run_when_idle(self._add_pending_options, pending)
 
     def _create_preference_widget(self, pref_id: str, pref: ExtensionPreference, pref_type: str) -> Gtk.Widget | None:
         """Create a preference widget based on type"""
@@ -477,31 +487,39 @@ class ExtensionsView(BaseView):
 
     def _create_select_widget(self, pref_id: str, pref: ExtensionPreference) -> Gtk.ComboBoxText:
         """Create a select/combo box widget"""
-        options = pref.get("options", [])
         current_value = str(pref.get("value", ""))
         active_index = -1
-        combo = Gtk.ComboBoxText()
-        combo.set_wrap_width(1)
-
-        for i, option in enumerate(options):
+        rows: list[tuple[str | None, str]] = []
+        for option in pref.get("options", []):
             if isinstance(option, dict):
                 # Handle object with "text" and "value" keys
                 value = str(option.get("value", ""))
-                text = option.get("text", value)
-                combo.append(value, text)
-                if value == current_value:
-                    active_index = i
+                row = (value, option.get("text", value))
             else:
                 # Handle simple string options
-                option_str = str(option)
-                combo.append_text(option_str)
-                if option_str == current_value:
-                    active_index = i
+                value = str(option)
+                row = (None, value)
+            if value == current_value:
+                active_index = len(rows)
+            rows.append(row)
 
+        combo = Gtk.ComboBoxText()
         if active_index >= 0:
-            combo.set_active(active_index)
+            combo.append(*rows[active_index])
+            combo.set_active(0)
         combo.connect("changed", self._on_setting_change)
         self.pref_widgets[pref_id] = combo
+
+        def add_other_options() -> None:
+            for index, row in enumerate(rows):
+                if index != active_index:
+                    combo.insert(index, *row)
+            # Must follow the options. With a wrap width, GTK redoes the layout of all of them for each one added.
+            combo.set_wrap_width(1)
+
+        # GTK creates a menu item for every option right away, which is slow enough to notice for long lists.
+        # So show the page with only the current option first.
+        self._pending_options.append(add_other_options)
         return combo
 
     def _create_text_widget(self, pref_id: str, pref: ExtensionPreference) -> Gtk.ScrolledWindow:
