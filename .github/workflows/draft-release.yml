@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ulauncher/build-image:6.7
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Set up virtual environment
@@ -34,7 +34,7 @@ jobs:
           make sdist
 
       - name: Make draft GitHub release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}

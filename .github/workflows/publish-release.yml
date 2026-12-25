@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ulauncher/build-image:6.7
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # git describe needs the history and tags
           fetch-depth: 0
