@@ -19,7 +19,7 @@ from ulauncher.data import JsonConf, JsonKeyValueConf
 
 
 class Record(JsonConf):
-    name = ""
+    name: str = ""
 
 
 class Store(JsonKeyValueConf[Record]):

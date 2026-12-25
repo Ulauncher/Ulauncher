@@ -19,8 +19,8 @@ from ulauncher.data import JsonConf
 
 
 class MyConfig(JsonConf):
-    setting1 = "default"
-    setting2 = 42
+    setting1: str = "default"
+    setting2: int = 42
 
 
 config = MyConfig.load("/path/to/config.json")
@@ -72,21 +72,21 @@ config1.save()  # Writes value2 (both references point to same object)
 
 ```python
 class UserPreferences(JsonConf):
-    theme = "light"
-    hotkey = "<Primary>space"
-    show_tray_icon = True
+    theme: str = "light"
+    hotkey: str = "<Primary>space"
+    show_tray_icon: bool = True
 
 
-prefs = UserPreferences.load("~/.config/ulauncher/settings.json")
+prefs = UserPreferences.load(f"{paths.CONFIG}/settings.json")
 ```
 
 **Extension config:**
 
 ```python
 class ExtensionConfig(JsonConf):
-    api_key = ""
-    refresh_interval = 300
-    enabled_features = []
+    api_key: str = ""
+    refresh_interval: int = 300
+    enabled_features: list[str] = []
 
 
 config = ExtensionConfig.load(f"{extension_dir}/config.json")
