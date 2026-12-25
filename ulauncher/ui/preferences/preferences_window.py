@@ -53,7 +53,7 @@ class PreferencesWindow(Gtk.ApplicationWindow):
         self.connect("destroy", self._on_destroy)
 
     def _create_ui(self) -> None:
-        """Create the main UI with notebook tabs"""
+        """Create the main UI"""
         # Create main container
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(main_box)

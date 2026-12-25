@@ -25,10 +25,6 @@
 
 /* general ui */
 
-notebook tab {
-  padding: 8px 20px;
-}
-
 .preferences-header {
   min-height: 35px;
   padding-top: 6px;
