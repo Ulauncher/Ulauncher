@@ -153,7 +153,7 @@ class TestExtensionRuntime:
         time.return_value = curtime
 
         runtime.handle_exit(runtime._subprocess, Mock())
-        exit_handler.assert_called()
+        exit_handler.assert_called_once_with("Terminated", "")
 
     def test_handle_exit(self, time: MagicMock) -> None:
         extid = "mock.test_handle_exit"
