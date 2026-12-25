@@ -117,6 +117,8 @@ class ResultWidget(Gtk.EventBox):
             label.set_ellipsize(Pango.EllipsizeMode.NONE if result.wrap else Pango.EllipsizeMode.MIDDLE)
             # 1 lets the label shrink below its natural size so ellipsizing kicks in
             label.set_max_width_chars(-1 if result.wrap else 1)
+            # Without a min char width, Gtk computes it, which is expensive for long texts
+            label.set_width_chars(10 if result.wrap else -1)
 
         self.descr_label.set_text(result.description)
         self.descr_label.set_visible(bool(result.description) and not result.compact)
