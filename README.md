@@ -26,7 +26,7 @@ If your distribution uses [Systemd](https://systemd.io/) and the packages includ
 systemctl --user enable --now ulauncher
 ```
 
-If not, then you can open Ulauncher and enable "Launch at Login" in the preferences.
+If not, then you can open Ulauncher and enable "Run in background" in the preferences.
 
 ### Troubleshooting
 
