@@ -6,7 +6,7 @@ from gi.repository import Gdk, Gtk
 
 from ulauncher import paths
 from ulauncher.ui.helpers.system_theme import SystemThemeWatcher
-from ulauncher.ui.preferences.views import BaseView, styled
+from ulauncher.ui.preferences.views import BaseView
 from ulauncher.ui.preferences.views.about import AboutView
 from ulauncher.ui.preferences.views.extensions import ExtensionsView
 from ulauncher.ui.preferences.views.help import HelpView
@@ -117,11 +117,8 @@ class PreferencesWindow(Gtk.ApplicationWindow):
         header_bar.show_all()
 
     def _add_view(self, view: BaseView, label_text: str) -> None:
-        # Wrap page in background container
-        view_bg = styled(Gtk.Box(), "view-container")
-        view_bg.pack_start(view, True, True, 0)
         page_name = label_text.lower()
-        self.stack.add_titled(view_bg, page_name, label_text)
+        self.stack.add_titled(view, page_name, label_text)
         self.views[page_name] = view
 
     def present(self, view: str | None = None) -> None:
