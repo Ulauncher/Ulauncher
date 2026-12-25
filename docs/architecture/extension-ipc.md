@@ -27,7 +27,7 @@ Extensions run in **separate processes** as the same user as Ulauncher (not sand
 
 **Extension side:**
 
-- `Client` (`api/client/Client.py`) - Extension IPC client
+- `Client` (`api/socket_client.py`) - Extension IPC client
 - `Extension` (`api/extension.py`) - Base class for extension implementations
 
 ## IPC Details
