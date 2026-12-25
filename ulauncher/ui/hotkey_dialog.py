@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from gi.repository import Gdk, Gtk
 
-logger = logging.getLogger(__name__)
 footer_notice = "Be aware that keyboard shortcuts may be reserved by, or conflict with your system."
 
 
