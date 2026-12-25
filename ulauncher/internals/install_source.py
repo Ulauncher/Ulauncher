@@ -374,7 +374,9 @@ def parse_repo_url(input_url: str) -> Fallible[UrlParseResult, str]:
         return Err(f"Invalid URL: {input_url}")
     path = url_parts.path.lstrip("/")
     host = url_parts.netloc.lower()
-    remote_url = f"https://{host}/{path}"
+    # The host is case-insensitive, but credentials before it are not
+    credentials, separator, hostname = url_parts.netloc.rpartition("@")
+    remote_url = f"https://{credentials}{separator}{hostname.lower()}/{path}"
 
     if not path:
         return Err(f"Invalid URL: {input_url}")

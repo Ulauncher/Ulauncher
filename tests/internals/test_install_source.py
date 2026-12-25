@@ -53,6 +53,9 @@ class TestParseRepoUrl:
         assert parse_ok("https://gitlab.com/u/repo/-/issues").remote_url == "https://gitlab.com/u/repo.git"
         assert parse_ok("https://codeberg.org/u/repo/wiki").remote_url == "https://codeberg.org/u/repo.git"
 
+    def test_keeps_case_of_credentials(self) -> None:
+        assert parse_ok("https://User:ToKen@Example.com/a/B").remote_url == "https://User:ToKen@example.com/a/B"
+
     def test_browser_url(self) -> None:
         assert parse_ok("git@gitlab.com:user/repo.git").browser_url == "https://gitlab.com/user/repo"
 
