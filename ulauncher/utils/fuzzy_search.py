@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unicodedata
 from difflib import SequenceMatcher
-from typing import NamedTuple
+from typing import NamedTuple, Sequence
 
 from ulauncher.utils.lru_cache import lru_cache
 
@@ -29,7 +29,7 @@ class _NormalizedText(NamedTuple):
     """Normalized text with a map from each normalized char back to its original char index."""
 
     text: str
-    orig_indexes: list[int]
+    orig_indexes: Sequence[int]
 
     def orig_span(self, index: int, length: int) -> tuple[int, int]:
         """Map a span in normalized text to its (start, end) span in the original text."""
@@ -39,6 +39,9 @@ class _NormalizedText(NamedTuple):
 
 @lru_cache(maxsize=10000)
 def _normalize_with_map(text: str) -> _NormalizedText:
+    if text.isascii():  # Much faster, and most names are
+        return _NormalizedText(text.lower(), range(len(text)))
+
     chars: list[str] = []
     orig_indexes: list[int] = []
     for orig_idx, char in enumerate(text):
