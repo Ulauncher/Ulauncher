@@ -86,6 +86,10 @@ def get_score(query_str: str, text: str) -> float:
         return 0.0
 
     query_len = len(query_str)
+    # The score can't be over 40 in this case, which is too low for any search. Matching a long query is slow.
+    if query_len > 2.5 * len(_normalize_with_map(text).text):
+        return 0.0
+
     text_len = len(text)
     max_len = max(query_len, text_len)
     blocks, matching_chars = get_matching_blocks(query_str, text)
