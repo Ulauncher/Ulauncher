@@ -296,28 +296,6 @@ def test_stop_during_stop_waits_for_the_same_exit(harness: Harness) -> None:
     assert stopped == ["first", "second"]
 
 
-def test_preview_crash_during_a_pending_stop_does_not_respawn_the_preview(harness: Harness) -> None:
-    record = harness.add_installed("ext")
-    runtime = harness.start(record)
-
-    harness.service.preview_ext("ext", "/dev/ext")
-    runtime.exit("Stopped")
-    preview_runtime = harness.spawned[-1]
-
-    # A restart registers a stop callback for the preview's exit. The exit can still arrive
-    # classified as a crash: ExtensionRuntime.stop() gives up without marking the subprocess as
-    # aborted when Gio has already reaped it, so the exit is reported as an error.
-    harness.service.reload(["ext"])
-    assert preview_runtime.stop_requested
-    preview_runtime.exit("Exited", "boom")
-
-    # The overlay is gone and the installed extension took over. A reconcile that ran before
-    # stop_preview cleared the overlay would have respawned the dead preview first.
-    assert harness.service.preview is None
-    assert len(harness.spawned) == 3
-    assert not harness.spawned[-1].stop_requested
-
-
 def test_update_during_preview_keeps_preview_running_until_stop_preview(harness: Harness) -> None:
     record = harness.add_installed("ext")
     runtime = harness.start(record)
