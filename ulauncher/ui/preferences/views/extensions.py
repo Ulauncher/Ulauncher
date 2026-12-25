@@ -395,6 +395,7 @@ class ExtensionsView(BaseView):
                             label=ext_utils.autofmt_pango_code_block(trigger.description),
                             use_markup=True,
                             halign=Gtk.Align.START,
+                            wrap=True,
                         ),
                         "caption",
                         "dim-label",
