@@ -204,8 +204,6 @@
 }
 
 /* Link buttons in extension details */
-linkbutton,
-linkbutton button,
 button.link {
   padding: 0;
   margin: 0;
@@ -216,8 +214,6 @@ button.link {
   min-width: 0;
 }
 
-linkbutton label,
-linkbutton button label,
 button.link label {
   font-size: 12px;
   padding: 0;
