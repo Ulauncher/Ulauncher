@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import shlex
 import shutil
@@ -86,10 +85,7 @@ def launch_app(desktop_entry_name: str, action_name: str | None = None) -> bool:
 
     if action_name is not None and (is_dbus or not app_exec or (is_terminal and terminal_argv is None)):
         # for actions where we have no command to spawn, let Gio invoke the action
-        launch_context = get_launch_context()
-        if os.environ.get("GDK_BACKEND") != "wayland":
-            launch_context.unsetenv("GDK_BACKEND")
-        app.launch_action(action_name, launch_context)
+        app.launch_action(action_name, get_launch_context())
         return True
     if action_name is None and (settings.raise_if_started or app.get_boolean("SingleMainWindow")):
         app_wm_id = (app.get_string("StartupWMClass") or (Path(app_exec).name if app_exec else app_id)).lower()

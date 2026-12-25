@@ -7,6 +7,8 @@ it is an X11 startup ID, which Mutter also accepts as an activation token.
 
 from __future__ import annotations
 
+import os
+
 from ulauncher.gi import Gio
 
 
@@ -18,10 +20,12 @@ def get_launch_context() -> Gio.AppLaunchContext:
     from gi.repository import Gdk  # noqa: TID251 - only called from the UI process, where GTK is loaded
 
     display = Gdk.Display.get_default()
-    if not display:
-        return Gio.AppLaunchContext()
-    _ActivationPending.value = True
-    return display.get_app_launch_context()
+    if display:
+        _ActivationPending.value = True
+    launch_context = display.get_app_launch_context() if display else Gio.AppLaunchContext()
+    if os.environ.get("GDK_BACKEND") != "wayland":
+        launch_context.unsetenv("GDK_BACKEND")
+    return launch_context
 
 
 def take_activation_pending() -> bool:
