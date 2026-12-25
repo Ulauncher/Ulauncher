@@ -94,6 +94,8 @@ _partial_name_re = re.compile(r"^(?P<head>.*[-+*/%^(]\s*)(?P<partial>[a-zA-Z_]\w
 
 # Show a friendlier output for incomplete queries, instead of "Invalid"
 def normalize_expr(expr: str) -> str:
+    # The regexes below get extremely slow with a lot of whitespace in a row
+    expr = " ".join(expr.split())
     # Dot is the Python notation for decimals
     expr = expr.replace(",", ".")
     # ^ means xor in Python. ** is the Python notation for pow

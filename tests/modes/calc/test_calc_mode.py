@@ -69,6 +69,8 @@ class TestCalcMode:
         assert not mode.matches_query_str("pie")
         assert not mode.matches_query_str("pi2")
         assert not mode.matches_query_str("cospitanagamma")
+        # Takes most of a minute if a regex backtracks over the whitespace
+        assert not mode.matches_query_str("a" + " " * 1000 + "b")
 
     def test_is_enabled__partial_names(self, mode: CalcMode) -> None:
         assert mode.matches_query_str("5*s")
