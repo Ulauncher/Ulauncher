@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 from typing import Any
 
 from gi.repository import Gdk, Gtk
 
 logger = logging.getLogger(__name__)
 footer_notice = "Be aware that keyboard shortcuts may be reserved by, or conflict with your system."
-
-RESPONSES = SimpleNamespace(OK=-5, CLOSE=-7)
 
 
 class HotkeyDialog(Gtk.Dialog):
@@ -18,7 +15,7 @@ class HotkeyDialog(Gtk.Dialog):
     def __init__(self) -> None:
         super().__init__(title="Set new hotkey", flags=Gtk.DialogFlags.MODAL)  # type: ignore[call-arg]
         self.add_buttons("Close", Gtk.ResponseType.CLOSE, "Save", Gtk.ResponseType.OK)
-        self.set_response_sensitive(RESPONSES.OK, False)
+        self.set_response_sensitive(Gtk.ResponseType.OK, False)
 
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=20, spacing=10)
         self._hotkey_input = Gtk.Entry(editable=False)
@@ -35,7 +32,7 @@ class HotkeyDialog(Gtk.Dialog):
         self.connect("key-press-event", self.on_key_press)
 
     def handle_response(self, _widget: HotkeyDialog, response_id: int) -> None:
-        if response_id == RESPONSES.OK:
+        if response_id == Gtk.ResponseType.OK:
             self.save_and_close()
         else:
             self.close()
@@ -45,7 +42,7 @@ class HotkeyDialog(Gtk.Dialog):
         self._hotkey = key_name
         self._hotkey_input.set_text(label)
         self._hotkey_input.set_position(-1)
-        self.set_response_sensitive(RESPONSES.OK, bool(key_name))
+        self.set_response_sensitive(Gtk.ResponseType.OK, bool(key_name))
 
     def close(self) -> None:
         self._hotkey = ""
