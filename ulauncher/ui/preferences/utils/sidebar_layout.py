@@ -5,7 +5,7 @@ from typing import Callable, Sequence
 
 from gi.repository import Gtk, Pango
 
-from ulauncher.ui.preferences.views import SIDEBAR_WIDTH, DataListBoxRow, styled
+from ulauncher.ui.preferences.views import SIDEBAR_WIDTH, styled
 
 
 @dataclass
@@ -15,25 +15,19 @@ class SidebarItem:
     id: str
     icon: Gtk.Widget
     name: str
-    on_activate: Callable[[SidebarItem], None] | None = None
+    on_activate: Callable[[SidebarItem], None]
     description: str | None = None
-    label: str | None = None
-    label_style_classes: tuple[str, ...] = ()
-    selectable: bool = True
+    status: str | None = None  # Shown as a badge
 
 
 class SidebarLayout(Gtk.Box):
     """Reusable layout with left sidebar navigation and right content area."""
 
-    def __init__(
-        self,
-        *,
-        footer_actions: list[tuple[str, str, Callable[[Gtk.Widget], None]]] | None = None,
-    ) -> None:
+    def __init__(self, *, footer_actions: list[tuple[str, str, Callable[[Gtk.Widget], None]]]) -> None:
         """Initialize the sidebar layout.
 
         Args:
-            actions: List of (label, icon_name, callback) tuples for footer action rows
+            footer_actions: List of (label, icon_name, callback) tuples for footer action rows
         """
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, hexpand=True, halign=Gtk.Align.FILL)
 
@@ -57,15 +51,11 @@ class SidebarLayout(Gtk.Box):
         scrolled.add(self.listbox)
         self.sidebar.pack_start(scrolled, True, True, 0)
 
-        # Add footer actions if provided
-        if footer_actions:
-            divider = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-            self.sidebar.pack_start(divider, False, False, 0)
+        divider = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        self.sidebar.pack_start(divider, False, False, 0)
+        self.sidebar.pack_start(self._create_footer_actions(footer_actions), False, False, 0)
 
-            footer_listbox = self._create_footer_actions(footer_actions)
-            self.sidebar.pack_start(footer_listbox, False, False, 0)
-
-        self._rows_by_id: dict[str, DataListBoxRow] = {}
+        self._rows_by_id: dict[str, Gtk.ListBoxRow] = {}
         self._empty_placeholder_builder: Callable[[], Gtk.Widget] | None = None
 
         self.pack_start(self.sidebar, False, False, 0)
@@ -137,9 +127,9 @@ class SidebarLayout(Gtk.Box):
 
         return footer_listbox
 
-    def _create_action_row(self, label: str, icon_name: str) -> DataListBoxRow:
+    def _create_action_row(self, label: str, icon_name: str) -> Gtk.ListBoxRow:
         """Create a single footer action row."""
-        row = DataListBoxRow(f"action-{label.lower().replace(' ', '-')}")
+        row = Gtk.ListBoxRow()
         row.set_selectable(False)
         row.set_can_focus(True)
         row.set_activatable(True)
@@ -168,16 +158,11 @@ class SidebarLayout(Gtk.Box):
 
     def _on_footer_action_activated(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         """Handle footer action activation."""
-        if hasattr(row, "callback"):
-            row.callback(row)
+        row.callback(row)  # type: ignore[attr-defined]
 
-    def _create_sidebar_item_row(self, item: SidebarItem) -> DataListBoxRow:
-        row = DataListBoxRow(item.id)
+    def _create_sidebar_item_row(self, item: SidebarItem) -> Gtk.ListBoxRow:
+        row = Gtk.ListBoxRow()
         row.sidebar_item = item  # type: ignore[attr-defined]
-        row.set_selectable(item.selectable)
-        row.set_activatable(item.selectable)
-        row.set_can_focus(item.selectable)
-
         content = self._build_sidebar_item_content(item)
         row.add(content)
         return row
@@ -214,16 +199,11 @@ class SidebarLayout(Gtk.Box):
 
         content.pack_start(text_box, True, True, 0)
 
-        if item.label:
-            label_widget = Gtk.Label(label=item.label)
+        if item.status:
+            label_widget = Gtk.Label(label=item.status)
             label_widget.set_halign(Gtk.Align.CENTER)
             label_widget.set_valign(Gtk.Align.CENTER)
-            class_names = ["status-badge"]
-            if item.label_style_classes:
-                class_names.extend(item.label_style_classes)
-            else:
-                class_names.append(item.label)
-            styled(label_widget, *class_names)
+            styled(label_widget, "status-badge", item.status)
             content.pack_start(label_widget, False, False, 0)
 
         return content
@@ -242,8 +222,7 @@ class SidebarLayout(Gtk.Box):
             return
 
         item: SidebarItem = row.sidebar_item  # type: ignore[attr-defined]
-        if item.on_activate and item.selectable:
-            item.on_activate(item)
+        item.on_activate(item)
 
     def clear_content(self) -> None:
         """Clear the content view."""

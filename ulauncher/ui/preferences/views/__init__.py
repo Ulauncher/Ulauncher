@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from time import time
-from typing import Any, Callable, TypeVar, cast
+from typing import Callable, TypeVar, cast
 
 from gi.repository import Gtk
 
@@ -10,10 +10,8 @@ from ulauncher.utils import scheduling
 T = TypeVar("T", bound=Gtk.Widget)
 
 # Shared constants
-ICON_SIZE_S = 24
 ICON_SIZE_M = 32
 ICON_SIZE_L = 48
-ICON_SIZE_XL = 64
 SIDEBAR_WIDTH = 280
 SPINNER_MIN_ANIMATION = 0.25
 
@@ -62,14 +60,6 @@ class BaseView(Gtk.Box):
         This is a no-op implementation that views can override to handle Ctrl+S.
         """
         return False
-
-
-class DataListBoxRow(Gtk.ListBoxRow):
-    """A ListBox row that can store an id reference"""
-
-    def __init__(self, identifier: str, **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-        self.id = identifier
 
 
 class TextArea(Gtk.TextView):

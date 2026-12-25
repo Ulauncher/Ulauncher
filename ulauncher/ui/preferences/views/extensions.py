@@ -109,16 +109,11 @@ class ExtensionsView(BaseView):
             icon_surface = load_icon_surface(icon_path or "", views.ICON_SIZE_M, self.get_scale_factor())
             icon_image = Gtk.Image.new_from_surface(icon_surface)
 
-            # Only show status badge if not "on" (enabled extensions don't need a badge)
-            display_status = None if status == "on" else status
-            status_classes = (status,) if display_status else ()
-
             item = SidebarItem(
                 id=ext_id,
                 icon=icon_image,
                 name=name,
-                label=display_status,
-                label_style_classes=status_classes,
+                status=None if status == "on" else status,  # enabled extensions don't need a badge
                 on_activate=self._on_extension_item_activated,
             )
             items.append(item)
