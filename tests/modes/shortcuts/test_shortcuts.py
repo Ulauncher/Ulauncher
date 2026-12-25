@@ -12,6 +12,9 @@ class TestShortcut:
 
         assert shortcut.icon == "/icons/google-search.svg"
 
+    def test_keeps_other_icon_paths_with_media(self) -> None:
+        assert Shortcut(icon="/media/usb/my-icon.png").icon == "/media/usb/my-icon.png"
+
     def test_folds_user_icon_path(self) -> None:
         shortcut = Shortcut(icon=str(Path.home() / "icons" / "custom.png"))
 

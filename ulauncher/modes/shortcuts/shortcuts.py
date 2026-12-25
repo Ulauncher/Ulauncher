@@ -55,7 +55,7 @@ class Shortcut(BaseDataClass):
         # icon path has changed in v6, from /media/{google-search,stackoverflow,wikipedia}-icon.svg to /icons/*.svg
         if key == "icon" and isinstance(value, str):
             value = fold_user_path(value)
-            value = re.sub(r"/media/(.*?)-icon", "/icons/\\1", value)
+            value = re.sub(r"/media/(google-search|stackoverflow|wikipedia)-icon", "/icons/\\1", value)
         super().__setitem__(key, value)
 
 
