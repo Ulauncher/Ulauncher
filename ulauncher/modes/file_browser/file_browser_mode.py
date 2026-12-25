@@ -100,11 +100,10 @@ class FileBrowserMode(Mode):
 
                     from ulauncher.utils.fuzzy_search import get_score
 
-                    sorted_files = sorted(file_names, key=lambda fn: get_score(path_str, fn), reverse=True)
-                    filtered = list(filter(lambda fn: get_score(path_str, fn) > self.THRESHOLD, sorted_files))[
-                        : self.LIMIT
-                    ]
-                    for name in filtered:
+                    scored = [(get_score(path_str, name), name) for name in file_names]
+                    matches = [(score, name) for score, name in scored if score > self.THRESHOLD]
+                    matches.sort(key=lambda match: match[0], reverse=True)
+                    for _, name in matches[: self.LIMIT]:
                         file_path = join(closest_parent, name)
                         results.append(FileResult(file_path))
 
