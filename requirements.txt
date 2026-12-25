@@ -12,7 +12,7 @@ pyrefly >= 1.5.3, < 1.6.0
 pytest
 pytest-mock
 ruff >= 0.17.8, < 0.18.0
-rumdl == 0.2.*; python_version >= '3.9'
+rumdl == 0.4.*; python_version >= '3.9'
 types-python-xlib
 typing-extensions
 typos == 1.*
