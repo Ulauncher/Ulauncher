@@ -112,6 +112,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Post or update PR comment
+        # The token is read-only for PRs from forks
+        continue-on-error: true
         uses: actions/github-script@v9
         env:
           STATE: ${{ steps.perf.outputs.state }}
