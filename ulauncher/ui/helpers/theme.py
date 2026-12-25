@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from ulauncher import paths
-from ulauncher.data import Err, JsonConf
+from ulauncher.data import BaseDataClass, Err
 
 logger = logging.getLogger(__name__)
 DEFAULT_THEME = "light"
@@ -148,7 +148,7 @@ def get_theme_source(theme: Theme) -> str:
     return "User"
 
 
-class Theme(JsonConf):
+class Theme(BaseDataClass):
     name: str = ""
     base_path: str = ""  # Runtime value, should not be stored
 
@@ -176,7 +176,7 @@ class Theme(JsonConf):
             raise ThemeError(msg)
 
     @classmethod
-    def load(cls, theme_name: str) -> Theme:  # type: ignore[override]
+    def load(cls, theme_name: str) -> Theme:
         # Note: This return type should not be made a generic because it will return either Theme or LegacyTheme
         # depending on what the theme is. LegacyTheme is a Theme subclass though.
         themes = get_themes()
