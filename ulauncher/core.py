@@ -192,8 +192,7 @@ class UlauncherCore:
                     results.append(fallback_result)
                     self._mode_map[fallback_result] = mode
 
-        result_objects = [res if isinstance(res, Result) else Result(**res) for res in results]
-        self._render_results(result_objects, callback, append=False)
+        self._render_results(results, callback, append=False)
 
     def handle_backspace(self, query_str: str) -> bool:
         if self._mode:
