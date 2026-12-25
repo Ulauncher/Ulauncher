@@ -8,11 +8,9 @@
 *.egg-info
 dist
 build
-!preferences-src/build
 _build
 .build-checksum
 po
-node_modules
 .tmp
 *.key
 launchpad.ssh.tar
@@ -23,10 +21,6 @@ __pycache__
 .ruff_cache
 .vscode
 .tarignore
-package-lock.json
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 data/preferences
 .venv
 /.container-env
@@ -34,3 +28,11 @@ data/preferences
 /nix/dev
 /result
 ulauncher.1.gz
+
+# v5 only paths. keep these as long as there is a need switch backa and forth between v5 and v6
+!preferences-src/build
+node_modules
+package-lock.json
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
