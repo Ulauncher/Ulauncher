@@ -40,7 +40,7 @@ class ShortcutMode(Mode):
 
     def _get_active_shortcut(self, query: Query) -> Shortcut | None:
         for s in self.shortcuts.values():
-            if query.keyword == s.keyword and (query.is_active or s.run_without_argument):
+            if query.keyword == s.keyword:
                 return s
 
         return None
