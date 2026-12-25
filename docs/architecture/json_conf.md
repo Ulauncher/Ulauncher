@@ -9,7 +9,6 @@ Use `JsonConf` for:
 - User settings/preferences files
 - Extension manifests and configs
 - Any JSON file that multiple parts of the code might access
-- Files that need automatic save debouncing
 
 Use [`JsonKeyValueConf`](json_key_value_conf.md) instead when the file represents a key/value dict with arbitrary string keys and uniformly-typed values.
 
@@ -35,8 +34,7 @@ config.save()
 - **Instance deduplication** - Multiple `load()` calls for the same path return the **same instance**
 - **Cached reads** - `load()` reads from disk only on the first call for a given path (and when `force=True`). Later calls return the cached instance with no disk access.
 - **Safe concurrent access** - Prevents concurrent modifications from overwriting each other
-- **Auto-save debouncing** - Saves are debounced to avoid excessive disk writes
-- **Automatic file creation** - Creates file with defaults if it doesn't exist
+- **Explicit saves** - `save()` writes to disk right away, and creates the file if needed. Loading never writes, so a missing file just gives you the defaults
 
 ## Field defaults
 
