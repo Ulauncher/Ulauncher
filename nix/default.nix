@@ -1,14 +1,10 @@
 # based off https://github.com/NixOS/nixpkgs/blob/e44462d6021bfe23dfb24b775cc7c390844f773d/pkgs/applications/misc/ulauncher/default.nix#L4-L4
 { lib
-, bash
 , buildEnv
-, fetchFromGitHub
 , gdk-pixbuf
 , git
 , glib
 , adwaita-icon-theme
-, gnumake
-, gnused
 , gobject-introspection
 , gtk-layer-shell
 , gtk3
@@ -16,15 +12,12 @@
 , libX11
 , libappindicator
 , librsvg
-, nix-update-script
 , procps
 , python3Packages
 , pyrefly
 , setuptools ? python3Packages.setuptools
-, setuptools-scm ? python3Packages.setuptools-scm
 , ruff
 , stdenv
-, systemd
 , typos
 , wrapGAppsHook3
 , xdg-utils
@@ -48,7 +41,6 @@ let
   src.python = ../.;
 
   packages.tests.python = pp: (with pp; [
-    mock
     (pygobject-stubs.overridePythonAttrs (old: { PYGOBJECT_STUB_CONFIG = "Gtk3,Gdk3,Soup2"; }))
     pytest
     pytest-mock
@@ -70,7 +62,6 @@ let
     build-system = [ setuptools ];
 
     nativeBuildInputs = [
-      setuptools-scm
       gdk-pixbuf
       gobject-introspection
       intltool
@@ -88,7 +79,6 @@ let
 
     # runtime dependencies / binaries prepended to PATH
     propagatedBuildInputs = with python3Packages; [
-      mock
       pycairo
       pygobject3
     ] ++ lib.optionals withXorg [
@@ -151,16 +141,6 @@ let
     installCheckPhase = ''
       test_dir="$PWD/.test-tmp"
       (
-        mkdir -p "$test_dir/bin"
-        export HOME="$test_dir"
-
-        makeWrapper "$(command -v make)" "$test_dir/bin/make" "''${makeWrapperArgs[@]}"
-        export PATH="$test_dir/bin:$PATH"
-        #make check
-        rm -r "$test_dir"
-      )
-
-      (
         export PATH="${lib.makeBinPath [ procps ]}:$PATH"
         trap "echo killing $BASHPID && pkill -P $BASHPID" EXIT
 
@@ -190,8 +170,6 @@ let
     '';
 
     passthru = {
-      # won't be updateable until release?
-      # updateScript = nix-update-script { };
       env = buildEnv {
         name = "${pname}-${version}-development";
         paths = [
