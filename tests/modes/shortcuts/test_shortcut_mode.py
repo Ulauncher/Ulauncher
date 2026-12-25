@@ -94,7 +94,7 @@ class TestShortcutMode:
 
     def test_activate_static_trigger(self, mode: ShortcutMode, run_shortcut: MagicMock) -> None:
         query = Query("kw", None)
-        result = ShortcutStaticTrigger(cmd="/bin/asdf", run_without_argument=True)
+        result = ShortcutStaticTrigger(cmd="/bin/asdf")
         mode.activate_result("run_static", result, query, lambda _: None)
         run_shortcut.assert_called_once_with("/bin/asdf")
 
@@ -107,13 +107,5 @@ class TestShortcutMode:
     def test_activate_shortcutresult_cmd_missing_arg(self, mode: ShortcutMode, run_shortcut: MagicMock) -> None:
         query = Query("kw", None)
         result = ShortcutResult(keyword="kw", cmd="/bin/asdf")
-        mode.activate_result("run", result, query, lambda _: None)
-        run_shortcut.assert_not_called()
-
-    def test_activate_shortcutresult_run_without_args_no_op(self, mode: ShortcutMode, run_shortcut: MagicMock) -> None:
-        # "run without args" are used for to define custom launch scripts etc. they should have no keyword
-        # it would be weird if typing without pressing enter would run a command
-        query = Query("kw", None)
-        result = ShortcutResult(keyword="kw", cmd="/bin/asdf", run_without_argument=True)
         mode.activate_result("run", result, query, lambda _: None)
         run_shortcut.assert_not_called()
