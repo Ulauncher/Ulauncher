@@ -268,7 +268,7 @@ sdist: manpage
 	@set -euo pipefail
 	# See https://github.com/Ulauncher/Ulauncher/pull/1337 for why we're not using setuptools
 	# copy gitignore to .tarignore, remove ulauncher.1.gz and add others to ignore instead
-	cat .gitignore | grep -v ulauncher.1.gz | cat <(echo -en "scripts\ntests\ndebian\ndocs\n.github\nconftest.py\nDockerfile\nCO*.md\n.*ignore\nmakefile\nnix\n.editorconfig\nrequirements.txt\n*.nix\nflake.lock\n") - > .tarignore
+	cat .gitignore | grep -v ulauncher.1.gz | cat <(echo -en "scripts\ntests\ndebian\ndocs\n.github\nconftest.py\nDockerfile\nCO*.md\n.*ignore\nmakefile\nnix\n.editorconfig\n.zed\nrequirements.txt\nlefthook.toml\ncliff.toml\nAGENTS.md\nCLAUDE.md\nRELEASE_NOTES.md\n*.nix\nflake.lock\n") - > .tarignore
 	mkdir -p dist
 	# create archive with .tarignore
 	tar --transform 's|^\.|ulauncher|' --exclude-vcs --exclude-ignore-recursive=.tarignore -zcf dist/ulauncher-${VERSION}.tar.gz .
