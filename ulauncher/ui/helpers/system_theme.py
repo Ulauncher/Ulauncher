@@ -19,7 +19,7 @@ def system_prefers_dark(interface_settings: Gio.Settings | None = None) -> bool:
         return False
 
     keys = set(interface_settings.list_keys())
-    if "color-scheme" in keys and interface_settings.is_writable("color-scheme"):
+    if "color-scheme" in keys:
         value = interface_settings.get_string("color-scheme")
         if value == "prefer-dark":
             return True
