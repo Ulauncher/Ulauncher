@@ -19,13 +19,22 @@ from ulauncher.utils.lru_cache import lru_cache
 
 _events = EventBus()
 
+
+def _pow(base: Decimal, exponent: Decimal) -> Decimal:
+    if exponent == exponent.to_integral_value():
+        return base**exponent
+    # Fractional exponents take around 100 ms at the precision used for large integers
+    with localcontext(DefaultContext):
+        return base**exponent
+
+
 # supported operators
-operators: dict[type, Callable[..., int | float]] = {
+operators: dict[type, Callable[..., int | float | Decimal]] = {
     ast.Add: op.add,
     ast.Sub: op.sub,
     ast.Mult: op.mul,
     ast.Div: op.truediv,
-    ast.Pow: op.pow,
+    ast.Pow: _pow,
     ast.BitXor: op.xor,
     ast.USub: op.neg,
     ast.Mod: op.mod,
@@ -231,6 +240,7 @@ def _eval(node: ast.expr) -> int | float | Decimal:
         return constants[node.id]
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in functions:  # <func>(<args>)
         arg = _eval(node.args[0])
+        # The Decimal functions are slow at the precision used for large integers
         with localcontext(DefaultContext):
             return Decimal(functions[node.func.id](arg))
 
