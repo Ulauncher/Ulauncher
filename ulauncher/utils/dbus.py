@@ -55,13 +55,9 @@ def get_app_pid(app_id: str) -> int | None:
     if not check_app_running(app_id, bus):
         return None
 
-    get_owner_params = GLib.Variant("(s)", (app_id,))
-    get_owner_response_type = GLib.VariantType("(s)")
-    (owner,) = dbus_query_freedesktop(bus, "GetNameOwner", get_owner_params, get_owner_response_type).unpack()
-
-    get_pid_params = GLib.Variant("(s)", (owner,))
-    get_pid_response_type = GLib.VariantType("(u)")
-    (pid,) = dbus_query_freedesktop(bus, "GetConnectionUnixProcessID", get_pid_params, get_pid_response_type).unpack()
+    params = GLib.Variant("(s)", (app_id,))
+    response_type = GLib.VariantType("(u)")
+    (pid,) = dbus_query_freedesktop(bus, "GetConnectionUnixProcessID", params, response_type).unpack()
     return int(pid)
 
 
