@@ -115,7 +115,6 @@ class ExtensionService(ExtensionRegistry):
     _preview_log: tuple[str, logging.Handler] | None
 
     def __init__(self) -> None:
-        super().__init__(lifecycle=self)
         self._ext_states: defaultdict[str, _ExtensionProcessState] = defaultdict(_ExtensionProcessState)
         self.listener = None
         self._preview_log = None

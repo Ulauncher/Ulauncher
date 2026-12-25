@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Callable, Iterator, Protocol
+from typing import Callable, Iterator
 
 from ulauncher import paths
 from ulauncher.data import Ok
@@ -23,21 +23,6 @@ CheckUpdateSuccess = Callable[[bool, str], None]
 Done = Callable[[], None]
 
 
-class ExtensionLifecycle(Protocol):
-    """The running-process operation the disk operations need: stopping before touching the
-    extension's directory. Only the ExtensionService (app runtime) runs extensions, so the
-    plain ExtensionRegistry no-ops (_NoLifecycle). Restarting is not part of the protocol:
-    the service reconciles the process after the job wrapping the operation completes."""
-
-    def stop_extension(self, record: ExtensionRecord, on_stopped: Callable[[], None] | None = None) -> None: ...
-
-
-class _NoLifecycle:
-    def stop_extension(self, _record: ExtensionRecord, on_stopped: Callable[[], None] | None = None) -> None:
-        if on_stopped:
-            on_stopped()
-
-
 class ExtensionRegistry:
     """Finds installed extensions, hands out records for them, and runs the install
     operations (install, update, uninstall).
@@ -54,8 +39,10 @@ class ExtensionRegistry:
     # Previews only exist in the app process; ExtensionService sets this (see preview_ext).
     preview: PreviewExtensionRecord | None = None
 
-    def __init__(self, lifecycle: ExtensionLifecycle | None = None) -> None:
-        self._lifecycle = lifecycle or _NoLifecycle()
+    def stop_extension(self, _record: ExtensionRecord, on_stopped: Callable[[], None] | None = None) -> None:
+        """Called before the extension's directory is touched. Only ExtensionService has a process to stop."""
+        if on_stopped:
+            on_stopped()
 
     def get(self, ext_id: str) -> ExtensionRecord | None:
         if self.preview and self.preview.id == ext_id:
@@ -94,16 +81,7 @@ class ExtensionRegistry:
         source = resolve_source(url, on_error)
         if source is None:
             return
-        target_dir = f"{paths.USER_EXTENSIONS}/{source.repo_id}"
-        if Path(target_dir).exists():
-            logger.info('Extension with URL "%s" is already installed. Updating', source.url)
-
-        record = ExtensionRecord(source.repo_id, target_dir)
-
-        def done() -> None:
-            logger.info("Extension %s installed successfully", record.id)
-            on_success(record)
-
+        record, done = self._prepare_install(source, on_success)
         self._install_from_source(record, source, commit_hash, done, on_error)
 
     def uninstall(self, record: ExtensionRecord, on_done: Done, on_error: OnError) -> None:
@@ -128,7 +106,7 @@ class ExtensionRegistry:
             on_done()
 
         if record.is_manageable:
-            self._lifecycle.stop_extension(record, remove_files)
+            self.stop_extension(record, remove_files)
         else:
             remove_files()
 
@@ -193,17 +171,20 @@ class ExtensionRegistry:
         The CLI downloads once so it can categorize before routing. This runs the extension
         half (deps, stop, swap, state) without downloading again.
         """
-        ext_id = source.repo_id
-        target_dir = f"{paths.USER_EXTENSIONS}/{ext_id}"
+        record, done = self._prepare_install(source, on_success)
+        self._finalize_staged(record, source, staging_dir, commit_hash, commit_timestamp, done, on_error)
+
+    def _prepare_install(self, source: InstallSource, on_success: InstallSuccess) -> tuple[ExtensionRecord, Done]:
+        target_dir = f"{paths.USER_EXTENSIONS}/{source.repo_id}"
         if Path(target_dir).exists():
             logger.info('Extension with URL "%s" is already installed. Updating', source.url)
-        record = ExtensionRecord(ext_id, target_dir)
+        record = ExtensionRecord(source.repo_id, target_dir)
 
         def done() -> None:
             logger.info("Extension %s installed successfully", record.id)
             on_success(record)
 
-        self._finalize_staged(record, source, staging_dir, commit_hash, commit_timestamp, done, on_error)
+        return record, done
 
     def _finalize_staged(
         self,
@@ -247,7 +228,7 @@ class ExtensionRegistry:
                 else:
                     on_done()
 
-            self._lifecycle.stop_extension(record, swap_and_finish)
+            self.stop_extension(record, swap_and_finish)
 
         ExtensionDependencies(record.id, staging_dir).install(on_deps_installed, on_error)
 
@@ -282,10 +263,6 @@ class ExtensionRegistry:
                 staging.discard()
                 on_done()
 
-            def finalize_failed(error: Exception) -> None:
-                staging.discard()
-                on_error(error)
-
             self._finalize_staged(
                 record,
                 source,
@@ -293,7 +270,7 @@ class ExtensionRegistry:
                 downloaded_hash,
                 commit_timestamp,
                 done,
-                finalize_failed,
+                fail,
             )
 
         source.download(staging_dir, on_downloaded, fail, commit_hash)
