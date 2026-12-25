@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 def get_description(shortcut: Shortcut, query: Query | None = None) -> str:
     description = "" if shortcut.cmd.startswith("#!") else shortcut.cmd
     if query and query.keyword == shortcut.keyword:
-        if not query.argument:
+        if not query.argument and not shortcut.run_without_argument:
             return "Type in your query and press Enter..."
-        return description.replace("%s", query.argument)
+        return description.replace("%s", query.argument or "")
     return description.replace("%s", str(query) if query else "...")
 
 
