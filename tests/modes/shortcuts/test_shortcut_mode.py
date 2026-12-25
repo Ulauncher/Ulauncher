@@ -63,11 +63,13 @@ class TestShortcutMode:
 
         shortcut_result.assert_called_once_with(**shortcut, description="")
 
-    def test_get_default_items__shortcut_results__returned(
+    def test_get_fallback_results__only_returns_default_searches(
         self, mode: ShortcutMode, shortcuts: MagicMock, shortcut_result: ShortcutResult
     ) -> None:
-        shortcut = Shortcut(keyword="kw", is_default_search=True)
-        shortcuts.values.return_value = [shortcut]
+        shortcuts.values.return_value = [
+            Shortcut(keyword="kw", is_default_search=True),
+            Shortcut(keyword="other", is_default_search=False),
+        ]
 
         assert mode.get_fallback_results("") == [shortcut_result.return_value]
 
