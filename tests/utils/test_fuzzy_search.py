@@ -24,3 +24,12 @@ def test_get_score() -> None:
     assert get_score("", "LibreOffice Calc") == 0
     assert get_score("0", "LibreOffice Calc") == 0
     assert get_score("straße", "Straße") <= 100
+
+
+def test_get_score__min_score() -> None:
+    for name in ["tac", "Contacts", "cat b", "cart", "Cät"]:
+        score = get_score("cat", name, 0)
+        assert score > 0
+        assert get_score("cat", name, score - 1) == score
+    assert get_score("cat", "car", 66) > 66
+    assert get_score("cat", "car", 67) == 0

@@ -81,19 +81,22 @@ def get_matching_blocks(query_str: str, text: str) -> tuple[list[tuple[int, str]
     return [(start, text[start:end]) for start, end in spans], total_len
 
 
-def get_score(query_str: str, text: str) -> float:
+def get_score(query_str: str, text: str, min_score: float = 40) -> float:
     """
     Uses get_matching_blocks() to figure out how much of the query that matches the text,
     and tries to weight this to slightly favor shorter results and largely favor word matches
-    :returns: number between 0 and 100
+    :returns: number between 0 and 100. Always 0 if the score can't be over `min_score`
     """
 
     if not query_str or not text:
         return 0.0
 
     query_len = len(query_str)
-    # The score can't be over 40 in this case, which is too low for any search. Matching a long query is slow.
-    if query_len > 2.5 * len(_normalize_with_map(text).text):
+    norm_query = _normalize(query_str)
+    norm_text = _normalize_with_map(text).text
+    # Matching is slow, and counting the shared characters is enough to tell how high the score could be at most
+    shared_chars = sum(min(norm_query.count(char), norm_text.count(char)) for char in set(norm_query))
+    if 100 * shared_chars / query_len <= min_score:
         return 0.0
 
     text_len = len(text)
