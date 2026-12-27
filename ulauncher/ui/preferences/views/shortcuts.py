@@ -33,7 +33,6 @@ class ShortcutsView(views.BaseView):
         self.pack_start(self.layout, True, True, 0)
 
         self._load_shortcut_list()
-        self._show_placeholder()
 
     def _create_edit_form(self, shortcut: Shortcut) -> Gtk.Box:
         """Create the edit form with shortcut data"""
@@ -248,16 +247,13 @@ class ShortcutsView(views.BaseView):
             items.append(item)
 
         self.layout.set_items(items, self.active_shortcut_id)
+        if not items:
+            self._show_placeholder()
 
     def _on_shortcut_item_activated(self, item: SidebarItem) -> None:
         """Handle shortcut selection in sidebar"""
-        shortcut = self.shortcuts.get(item.id)
-        if shortcut:
-            self.active_shortcut_id = item.id
-            self._show_edit_form(shortcut)
-        else:
-            self.active_shortcut_id = None
-            self._show_placeholder()
+        self.active_shortcut_id = item.id
+        self._show_edit_form(self.shortcuts[item.id])
 
     def _on_add_shortcut(self, _widget: Gtk.Widget) -> None:
         """Handle add shortcut button click"""
@@ -283,19 +279,12 @@ class ShortcutsView(views.BaseView):
             shortcuts.save({self.active_shortcut_id: None})
             self.active_shortcut_id = None
             self._load_shortcut_list()
-            # Show placeholder after deletion
-            self._show_placeholder()
 
     def _show_placeholder(self) -> None:
-        """Show placeholder when no shortcut is selected"""
+        """Show placeholder when there are no shortcuts"""
         self.save_button = None
-        has_shortcuts = bool(self.shortcuts)
-        heading = "Select a shortcut to edit" if has_shortcuts else "Create your first shortcut"
-        hint = (
-            "Choose a shortcut from the list or create a new one from the sidebar."
-            if has_shortcuts
-            else "Click the Add Shortcut button in the sidebar to create a new shortcut."
-        )
+        heading = "Create your first shortcut"
+        hint = "Click the Add Shortcut button in the sidebar to create a new shortcut."
 
         placeholder_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,

@@ -81,30 +81,28 @@ class SidebarLayout(Gtk.Box):
         self.pack_start(self.content_view, True, True, 0)
 
     def set_items(self, items: Sequence[SidebarItem], active_item_id: str | None = None) -> None:
-        """Render sidebar items inside the layout."""
+        """Render sidebar items inside the layout, and select the active one, or the first if it isn't listed."""
 
         existing_children = list(self.listbox.get_children())
         for child in existing_children:
             self.listbox.remove(child)
 
         self._rows_by_id.clear()
-        has_items = False
         for item in items:
             row = self._create_sidebar_item_row(item)
             self.listbox.add(row)
             self._rows_by_id[item.id] = row
-            has_items = True
 
-        if not has_items and self._empty_placeholder_builder:
+        if not items and self._empty_placeholder_builder:
             placeholder_row = self._create_placeholder_row()
             self.listbox.add(placeholder_row)
 
         self.listbox.show_all()
 
-        if active_item_id:
+        if active_item_id in self._rows_by_id:
             self.select_item(active_item_id)
-        else:
-            self.listbox.unselect_all()
+        elif items:
+            self.select_item(items[0].id)
 
     def select_item(self, item_id: str | None) -> None:
         """Select a sidebar item by its identifier."""

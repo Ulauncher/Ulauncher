@@ -62,7 +62,6 @@ class ExtensionsView(BaseView):
         self.pack_start(self.layout, True, True, 0)
 
         self._load_extension_list()
-        self._show_placeholder()
 
         reload_loop: scheduling.Context | None = None
 
@@ -74,7 +73,8 @@ class ExtensionsView(BaseView):
                     reload_loop.cancel()
                 return
 
-            self._load_extension_list()
+            if self._read_extensions() != self.extension_cache:
+                self._load_extension_list()
 
         # We need to reload extension state periodically to reflect changes
         # - The initial runtime state is misleading/confusing "stopped" before they have started
@@ -82,27 +82,16 @@ class ExtensionsView(BaseView):
         # - If they are installed or uninstalled by the CLI
         reload_loop = scheduling.interval(REFRESH_INTERVAL, reload_extension_list)
 
-    def _list_has_changes(self) -> bool:
-        extension_cache: dict[str, tuple[str, ext_utils.ExtStatus, str | None]] = {}
-
-        for ext in ext_service.iterate(sort=True):
-            extension_cache[ext.id] = (
-                ext.display_manifest.name,
-                ext_utils.get_status_str(ext),
-                ext.get_icon_value(),
-            )
-
-        if extension_cache == self.extension_cache:
-            return False
-
-        self.extension_cache = extension_cache
-        return True
+    def _read_extensions(self) -> dict[str, tuple[str, ext_utils.ExtStatus, str | None]]:
+        return {
+            ext.id: (ext.display_manifest.name, ext_utils.get_status_str(ext), ext.get_icon_value())
+            for ext in ext_service.iterate(sort=True)
+        }
 
     def _load_extension_list(self) -> None:
         """Load extensions from registry"""
 
-        if not self._list_has_changes():
-            return
+        self.extension_cache = self._read_extensions()
 
         # Convert extensions to SidebarItems
         items: list[SidebarItem] = []
@@ -128,6 +117,9 @@ class ExtensionsView(BaseView):
 
         active_ext_id = self.active_ext.id if self.active_ext else None
         self.layout.set_items(items, active_ext_id)
+        if not items:
+            self.active_ext = None
+            self._show_placeholder()
 
     def _on_extension_item_activated(self, item: SidebarItem) -> None:
         """Handle extension selection in sidebar"""
@@ -136,20 +128,12 @@ class ExtensionsView(BaseView):
         if ext := ext_service.get(item.id):
             self.active_ext = ext
             self._show_extension_details(ext)
-        else:
-            self.active_ext = None
-            self._show_placeholder()
 
     def _show_placeholder(self) -> None:
-        """Show placeholder when no extension is selected"""
+        """Show placeholder when no extensions are installed"""
         self.save_button = None
-        has_extensions = bool(self.extension_cache)
-        heading = "Select an extension to view details" if has_extensions else "Install your first extension"
-        hint = (
-            "Choose an extension from the list to configure it."
-            if has_extensions
-            else "Click the Add Extension button in the sidebar to install an extension."
-        )
+        heading = "Install your first extension"
+        hint = "Click the Add Extension button in the sidebar to install an extension."
 
         placeholder_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
@@ -576,8 +560,6 @@ class ExtensionsView(BaseView):
         def after_add_extension(ext: ExtensionRecord) -> None:
             self.active_ext = ext
             self._load_extension_list()
-            # The list is only rebuilt when it changes, which adding an installed extension again may not do
-            self.layout.select_item(ext.id)
             self._show_extension_details(ext)
 
         self.handlers.add_extension(after_add_extension)
@@ -594,7 +576,6 @@ class ExtensionsView(BaseView):
         def after_remove_extension() -> None:
             self.active_ext = None
             self._load_extension_list()
-            self._show_placeholder()
 
         self.handlers.remove_extension(ext, after_remove_extension)
 
