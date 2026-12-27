@@ -43,9 +43,12 @@ def _upgrade_extension(record: ExtensionRecord, *, fatal: bool) -> UpgradeOutcom
     except install_errors.NetworkError:
         log("Network error: Could not upgrade %s", record.id)
         return "failed"
-    except (install_errors.InstallError, ext_exceptions.ExtensionError, OSError):
+    except (install_errors.InstallError, ext_exceptions.ExtensionError, OSError) as e:
         # update() already logged the details, so keep the batch going for the other extensions
         log("Could not upgrade %s", record.id)
+        if isinstance(e, OSError):
+            # The new files can be in place even though saving the state failed
+            dbus_trigger_event("extensions:reload", [record.id])
         return "failed"
     return "updated" if updated else "current"
 

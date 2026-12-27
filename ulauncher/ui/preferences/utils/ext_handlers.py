@@ -241,6 +241,11 @@ class ExtensionHandlers:
                 "If nothing seems clearly wrong on your end, consider contacting the extension "
                 "author and let them know about this problem."
             )
+        elif isinstance(error, OSError):
+            primary_text = "Couldn't read or write files"
+            secondary_text = (
+                f"{error_message}\n\nYour disk may be full, or Ulauncher may not have access to the folder."
+            )
         elif isinstance(error, (ext_exceptions.ExtensionError, install_errors.InstallError)):
             # Last of the explained failures, since every case above subclasses one of these. These are
             # explained failures, so the message stands on its own and asking for a bug report

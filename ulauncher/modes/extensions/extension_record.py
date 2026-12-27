@@ -232,13 +232,15 @@ class ExtensionRecord:
         """Refresh the manifest cache and state after an install or update swapped in new files."""
         ExtensionManifest.load(self.path, force=True)  # bust the path cache so the swapped-in files win
         self._seed_default_state()
-        self.state.save(
+        if not self.state.save(
             **extra_state,
             commit_hash=commit_hash,
             commit_time=datetime.fromtimestamp(commit_timestamp, timezone.utc).isoformat(),
             updated_at=datetime.now(timezone.utc).isoformat(),
             error=None,
-        )
+        ):
+            msg = f"The extension is installed, but its details couldn't be saved to {self._state_path}"
+            raise OSError(msg)
 
 
 class PreviewExtensionRecord(ExtensionRecord):

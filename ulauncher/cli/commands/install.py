@@ -52,12 +52,17 @@ def run(args: CLIArguments) -> int:
                 )
                 logger.info("Theme %s installed successfully", source.repo_id)
             else:
-                record = run_blocking(
-                    lambda done, fail: get_ext_registry().install_from_staging(
-                        source, staging.path, commit_hash, commit_timestamp, done, fail
+                try:
+                    run_blocking(
+                        lambda done, fail: get_ext_registry().install_from_staging(
+                            source, staging.path, commit_hash, commit_timestamp, done, fail
+                        )
                     )
-                )
-                dbus_trigger_event("extensions:reload", [record.id])
+                except OSError:
+                    # The new files can be in place even though saving the state failed
+                    dbus_trigger_event("extensions:reload", [source.repo_id])
+                    raise
+                dbus_trigger_event("extensions:reload", [source.repo_id])
             staging.commit()
             return 0
     except install_errors.NetworkError:
