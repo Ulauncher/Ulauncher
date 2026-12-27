@@ -36,6 +36,7 @@ class PreferencesWindow(Gtk.ApplicationWindow):
         )
 
         self.set_default_size(WINDOW_DEFAULT_WIDTH, WINDOW_DEFAULT_HEIGHT)
+        self.get_style_context().add_class("preferences-window")
 
         # Store views keyed by stack page name for keybinding access
         self.views: dict[str, BaseView] = {}

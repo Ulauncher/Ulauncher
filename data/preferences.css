@@ -25,6 +25,30 @@
 
 /* general ui */
 
+/*
+ * Works around a GTK 3 theme issue: GTK 3 themes only round the top corners of a window.
+ * The radius is set on all four corners, as the theme's own top radius can't be read from here.
+ * The sidebar paints its own background, so it needs rounding too.
+ */
+.preferences-window.csd:not(.maximized):not(.fullscreen):not(.tiled) decoration {
+  border-radius: 15px;
+}
+
+/* only the bottom, as the top edge of this background is under the header bar */
+.preferences-window.csd:not(.maximized):not(.fullscreen):not(.tiled) {
+  border-bottom-left-radius: 15px;
+  border-bottom-right-radius: 15px;
+}
+
+.preferences-window.csd:not(.maximized):not(.fullscreen):not(.tiled) .preferences-header {
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
+}
+
+.preferences-window.csd:not(.maximized):not(.fullscreen):not(.tiled) .sidebar {
+  border-bottom-left-radius: 15px;
+}
+
 .preferences-header {
   min-height: 35px;
   padding-top: 6px;
