@@ -51,6 +51,14 @@ class PreferencesWindow(Gtk.ApplicationWindow):
         # Setup keyboard shortcuts
         self._setup_keybindings()
 
+        # Under XWayland, GTK keeps a menu open, above everything else, when a Wayland window takes focus.
+        # That only shows as a property change on the X root window, which takes a widget to receive it.
+        root = self.get_screen().get_root_window()
+        root.set_events(root.get_events() | Gdk.EventMask.PROPERTY_CHANGE_MASK)
+        self._root_listener = Gtk.Invisible()
+        self._root_listener.register_window(root)
+        self._root_listener.connect("property-notify-event", self._on_root_property)
+
         self.connect("destroy", self._on_destroy)
 
     def _create_ui(self) -> None:
@@ -149,6 +157,15 @@ class PreferencesWindow(Gtk.ApplicationWindow):
             return self.views[page_name].save_changes()
         return False
 
+    def _on_root_property(self, _widget: Gtk.Widget, event: Gdk.EventProperty) -> bool:
+        menu = Gtk.grab_get_current()
+        if isinstance(menu, Gtk.Menu) and event.atom.name() == "_NET_ACTIVE_WINDOW":
+            active = self.get_screen().get_active_window()
+            # A foreign window is one that is not ours
+            if not active or active.get_window_type() == Gdk.WindowType.FOREIGN:
+                menu.popdown()
+        return False
+
     def _setup_custom_styling(self) -> None:
         """Setup custom CSS styling for softer appearance"""
         self._css_provider = Gtk.CssProvider()
@@ -169,6 +186,8 @@ class PreferencesWindow(Gtk.ApplicationWindow):
             gtk_settings.props.gtk_application_prefer_dark_theme = prefers_dark
 
     def _on_destroy(self, *_args: Any) -> None:
+        self._root_listener.unregister_window(self.get_screen().get_root_window())
+        self._root_listener.destroy()
         if self._theme_watcher:
             self._theme_watcher.disconnect()
         if self._css_provider and (screen := Gdk.Screen.get_default()):
