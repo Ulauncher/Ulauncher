@@ -576,9 +576,10 @@ class ExtensionsView(BaseView):
         def after_add_extension(ext: ExtensionRecord) -> None:
             self.active_ext = ext
             self._load_extension_list()
+            # The list is only rebuilt when it changes, which adding an installed extension again may not do
+            self.layout.select_item(ext.id)
             self._show_extension_details(ext)
 
-        self.layout.select_item(None)
         self.handlers.add_extension(after_add_extension)
 
     def _on_toggle_extension(self, _switch: Gtk.Switch, state: bool, ext: ExtensionRecord) -> None:
