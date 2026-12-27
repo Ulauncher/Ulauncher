@@ -2,16 +2,14 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from ulauncher.gi import Gio, GLib
+from ulauncher.gi import Gio
 
 
 def _get_interface_settings() -> Gio.Settings | None:
-    """Return None if there is no color scheme to read."""
-    try:
-        settings = Gio.Settings.new("org.gnome.desktop.interface")
-    except GLib.Error:
-        return None
-    return settings if "color-scheme" in settings.list_keys() else None
+    """Return None if there is no color scheme to read. Gio aborts the process for a missing schema or key."""
+    source = Gio.SettingsSchemaSource.get_default()
+    schema = source.lookup("org.gnome.desktop.interface", True) if source else None
+    return Gio.Settings.new_full(schema, None, None) if schema and schema.has_key("color-scheme") else None
 
 
 class SystemThemeWatcher:
