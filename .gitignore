@@ -27,6 +27,7 @@ data/preferences
 /nix/result
 /nix/dev
 /result
+/target
 ulauncher.1.gz
 
 # v5 only paths. keep these as long as there is a need switch backa and forth between v5 and v6
