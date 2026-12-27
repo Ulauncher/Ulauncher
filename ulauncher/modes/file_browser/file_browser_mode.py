@@ -117,7 +117,9 @@ class FileBrowserMode(Mode):
 
     def handle_backspace(self, query_str: str) -> Query | None:
         if "/" in query_str and len(query_str.strip().rstrip("/")) > 1:
-            return Query(None, join(Path(query_str).parent, ""))
+            parent = Path(query_str).parent
+            # "~root/" and "$VAR/" have no parent, which pathlib represents as "."
+            return Query(None, "" if parent == Path() else join(parent, ""))
         return None
 
     def activate_result(

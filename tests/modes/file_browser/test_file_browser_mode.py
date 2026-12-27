@@ -115,6 +115,23 @@ class TestFileBrowserMode:
     ) -> None:
         assert get_effects(mode, Query(None, query_arg)) == [effects.set_query(rewritten)]
 
+    @pytest.mark.parametrize(
+        ("query_str", "expected"),
+        [
+            ("/usr/bin", "/usr/"),
+            ("/usr/", "/"),
+            ("~/Music/", "~/"),
+            ("~root/x/", "~root/"),
+            ("~root/", ""),
+            ("$XDG_RUNTIME_DIR/", ""),
+            ("/", None),
+            ("~/", None),
+        ],
+    )
+    def test_handle_backspace(self, mode: FileBrowserMode, query_str: str, expected: str | None) -> None:
+        query = mode.handle_backspace(query_str)
+        assert (None if query is None else str(query)) == expected
+
     @pytest.mark.parametrize("query_arg", ["$HOME", "$USER/"])
     def test_handle_query__unfinished_variable_query__listed_without_rewrite(
         self, mode: FileBrowserMode, query_arg: str
