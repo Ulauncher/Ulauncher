@@ -64,6 +64,23 @@ def test_legacy_get_css__extend_cycle__terminates(
     assert ".b {}" in css
 
 
+@pytest.mark.parametrize("margin", ["40px -12px", "10px"], ids=["negative", "positive"])
+def test_get_css__theme_sets_app_margin__resolves_to_zero(tmp_path: Path, margin: str) -> None:
+    from gi.repository import Gtk
+
+    (tmp_path / "wide.css").write_text(f".app {{ margin: {margin}; }}")
+    provider = Gtk.CssProvider()
+    provider.load_from_data(Theme(name="wide", base_path=str(tmp_path)).get_css(5).encode())
+    box = Gtk.Box()  # The style context resolves nothing once its widget is garbage collected
+    style = box.get_style_context()
+    style.add_class("app")
+    style.add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    resolved = style.get_margin(Gtk.StateFlags.NORMAL)
+
+    assert (resolved.top, resolved.right, resolved.bottom, resolved.left) == (0, 0, 0, 0)
+
+
 @pytest.fixture
 def user_themes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     themes_dir = tmp_path / "user-themes"

@@ -167,6 +167,8 @@ class Theme(BaseDataClass):
         return (
             CSS_RESET
             + re.sub(r"(?<=url\([\"\'])(\./)?(?!\/)", f"{self.base_path}/", css)
+            # The app owns the space around .app. Negative margins (common in v5 themes) would get cut off.
+            + "\n.app { margin: 0; }"
             + self.get_shadow_css(shadow_size)
         )
 
