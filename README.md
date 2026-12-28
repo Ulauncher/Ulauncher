@@ -14,7 +14,7 @@ Ulauncher is a fast application launcher for Linux. It's written in Python using
 
 | App Search | File Browser | Color Themes |
 | ---|---|--- |
-|![screenshot](https://i.imgur.com/8FpJLGG.png?1)|![screenshot](https://i.imgur.com/wJvXSmP.png?1)|![screenshot](https://i.imgur.com/2a4GCW7.png?1)|
+|![screenshot](docs/images/apps.png)|![screenshot](docs/images/files.png)|![screenshot](docs/images/themes.png)|
 
 For more info or download links see [ulauncher.io](https://ulauncher.io)
 
