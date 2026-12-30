@@ -31,6 +31,7 @@ EXEC_ARG_BY_EXECUTABLE = {
     "tilix": "-e",
     "urxvt": "-e",
     "wezterm": "--",
+    "witty": "-e",
     "xfce4-terminal": "-x",
     "xterm": "-e",
 }
